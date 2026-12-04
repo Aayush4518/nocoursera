@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "nocoursera",
+  "version": "0.1.0",
+  "description": "A local companion for navigating Coursera coursework.",
+  "permissions": ["sidePanel"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open nocoursera"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "content_scripts": [
+  {
+    "matches": [
+      "https://coursera.org/*",
+      "https://*.coursera.org/*"
+    ],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }
+]
+}
