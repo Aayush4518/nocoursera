@@ -3,6 +3,7 @@ import { useState } from "react";
 type PageState = {
     supported: boolean
     pageTitle?: string
+    videoDetected?: boolean
 }
 
 
@@ -30,7 +31,8 @@ export default function App() {
                     setStatus("This is not a supported Coursera page");
                     return;
                 }
-                setStatus(`Coursera page detected: ${response.pageTitle ?? "Untitled page"}`);
+                const videoStatus = response.videoDetected? "HTML video element detected": "No HTML video element detected"
+                setStatus(`Coursera page detected: ${response.pageTitle ?? "Untitled page"}. ${videoStatus}`);
             },
         );
     }

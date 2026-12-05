@@ -7,6 +7,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse)=>{
 
     sendResponse({
         supported: isCoursera,
-        pageTitle: document.title
+        pageTitle: document.title,
+        videoDetected: document.querySelector("video")!== null
     })
 })
