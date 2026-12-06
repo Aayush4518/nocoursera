@@ -1,0 +1,67 @@
+export type VideoObservation = {
+    currentTime: number
+    duration: number | null
+    paused: boolean
+    playbackRate: number
+    ended: boolean
+
+}
+
+export type ButtonObservation = {
+    text: string
+    ariaLabel?: string
+    disabled: boolean
+}
+
+export type PageObservation={
+    url: string
+    title: string
+    videos: VideoObservation[]
+    buttons: ButtonObservation[]
+
+}
+
+function isVisible(element: HTMLElement): boolean{
+    const style = window.getComputedStyle(element)
+
+    return (
+        style.display!== "none" &&
+        style.visibility !== "hidden" &&
+        style.opacity !== "0" &&
+        element.getClientRects().length>0
+    )
+}
+
+export function inspectPage(): PageObservation{
+    const videos = Array.from(document.querySelectorAll("video")).map((video)=>({
+        currentTime: video.currentTime,
+        duration: Number.isFinite(video.duration)? video.duration:null,
+        paused: video.paused,
+        playbackRate: video.playbackRate,
+        ended: video.ended
+
+    }))
+    const buttons= Array.from(document.querySelectorAll<HTMLElement>("button, [role='button']"),
+        )
+        .filter(isVisible)
+        .slice(0,40)
+        .flatMap((element)=>{
+            const text= element.innerText.trim()
+            const ariaLabel= element.getAttribute("aria-label")?.trim() || undefined
+            if(!text && !ariaLabel){
+                return []
+            }
+            return [{
+                text, 
+                ...(ariaLabel? {ariaLabel}: {}),
+                disabled: (element instanceof HTMLButtonElement && element.disabled) || 
+                            element.getAttribute("aria-disabled")==="true"
+            }]
+        })
+        return {
+            url: `${window.location.origin}${window.location.pathname}`,
+            title: document.title,
+            videos, 
+            buttons
+        }
+}
