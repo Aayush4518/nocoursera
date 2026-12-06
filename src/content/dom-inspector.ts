@@ -4,6 +4,7 @@ export type VideoObservation = {
     paused: boolean
     playbackRate: number
     ended: boolean
+    seekableRangeCount: number
 
 }
 
@@ -38,7 +39,8 @@ export function inspectPage(): PageObservation{
         duration: Number.isFinite(video.duration)? video.duration:null,
         paused: video.paused,
         playbackRate: video.playbackRate,
-        ended: video.ended
+        ended: video.ended,
+        seekableRangeCount: video.seekable.length,
 
     }))
     const buttons= Array.from(document.querySelectorAll<HTMLElement>("button, [role='button']"),
