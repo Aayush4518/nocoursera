@@ -3,8 +3,6 @@ chrome.runtime.onInstalled.addListener(() => {
     openPanelOnActionClick: true,
   })
 })
-
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const isPageStateRequest = message?.type === "GET_ACTIVE_PAGE_STATE"
   const isPlaybackRequest = message?.type === "SET_PLAYBACK_SPEED"
 

@@ -1,23 +1,78 @@
-import {inspectPage} from "./dom-inspector"
+import { inspectPage } from "./dom-inspector"
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse)=>{
-    if(message?.type === "SET_PLAYBACK_SPEED"){
+
+function getPageState() {
+    const observation = inspectPage()
+    const hostname = window.location.hostname
+    const supported = hostname === "coursera.org" || hostname.endsWith(".coursera.org")
+
+    return {
+        supported,
+        pageTitle: observation.title,
+        videoDetected: observation.videos.length > 0,
+        player: observation.videos[0] ?? null,
+        observation
+
+    }
+}
+
+let inspectionTimer: number | undefined
+let lastObservationKey = ""
+
+function publishPageObservation() {
+    const pageState = getPageState()
+    const observationKey = JSON.stringify(pageState)
+
+    if (observationKey === lastObservationKey) {
+        return
+    }
+    lastObservationKey = observationKey
+
+    chrome.runtime.sendMessage({
+        type: "PAGE_OBSERVATION_CHANGED",
+        pageState
+    })
+}
+
+//built in web api by the browser
+const pageObserver = new MutationObserver(() => {
+
+    if (inspectionTimer !== undefined) {
+        window.clearTimeout(inspectionTimer)
+    }
+    inspectionTimer = window.setTimeout(publishPageObservation, 250)
+
+})
+//for <html>  observations
+if (document.documentElement) {
+    pageObserver.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["aria-label", "aria-disabled", "disabled", "role"],
+    })
+    publishPageObservation()
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type === "SET_PLAYBACK_SPEED") {
         const allowedRate = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
-        if(!allowedRate.includes(message.rate)){
-            sendResponse({ok: false, reason: "INVALID_RATE"})
+        if (!allowedRate.includes(message.rate)) {
+            sendResponse({ ok: false, reason: "INVALID_RATE" })
             return
         }
 
         const video = document.querySelector("video")
 
-        if(!video){
-            sendResponse({ok: false, reason: "NO_VIDEO"})
-            return 
+        if (!video) {
+            sendResponse({ ok: false, reason: "NO_VIDEO" })
+            return
         }
-        try{
+        try {
             video.playbackRate = message.rate
-            window.setTimeout(()=>{
+            window.setTimeout(() => {
                 sendResponse({
                     ok: true,
                     playbackRate: video.playbackRate,
@@ -25,29 +80,19 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse)=>{
                 })
             }, 500)
             return true
-        }catch{
+        } catch {
             sendResponse({
                 ok: false,
-                reason : "RATE_REJECTED",
+                reason: "RATE_REJECTED",
                 playbackRate: video.playbackRate
             })
         }
         return
     }
 
-    if(message?.type !== "GET_PAGE_STATE"){
+    if (message?.type !== "GET_PAGE_STATE") {
         return
-
     }
-    const observation = inspectPage()
-    const hostname = window.location.hostname
-    const isCoursera = hostname=== "coursera.org" || hostname.endsWith(".coursera.org")
 
-    sendResponse({
-        supported: isCoursera,
-        pageTitle: observation.title,
-        videoDetected: observation.videos.length>0,
-        player: observation.videos[0]?? null,
-        observation,
-    })
+    sendResponse(getPageState())
 })
