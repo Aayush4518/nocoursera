@@ -1,10 +1,25 @@
 import { useState } from "react"
 
+type ButtonObservation = {
+    text: string
+    ariaLabel?: string
+    disabled: boolean
+}
+
+type PageObservation = {
+    url: string
+    title: string
+    videos: PlayerState[]
+    buttons: ButtonObservation[]
+    navigationCandidates: ButtonObservation[]
+}
+
 type PageState = {
     supported: boolean
     pageTitle?: string
     videoDetected?: boolean,
     player?: PlayerState | null
+    observation?: PageObservation
 
 }
 type PlayerState = {
@@ -26,7 +41,10 @@ export default function App() {
     const [status, setStatus] = useState("Check the active tab to begin with")
     const [selectedRate, setSelectedRate] = useState(1)
     const [videoAvailable, setVideoAvailable] = useState(false)
+    const [observation, setObservation] = useState<PageObservation | null>(null)
     async function checkActiveTab() {
+        setObservation(null)
+
         setVideoAvailable(false)
         setStatus("Checking active tab...")
 
@@ -46,6 +64,10 @@ export default function App() {
                     setStatus("This is not a supported Coursera page")
                     return
                 }
+
+                setObservation(response.observation ?? null)
+
+                //missing video
                 if (!response.videoDetected || !response.player) {
                     setStatus(`Coursera page detected: ${response.pageTitle ?? "Untitled Page"}. No HTML video element detected.`)
                     return
@@ -95,6 +117,7 @@ export default function App() {
             <p>Your Coursera companion is ready to set up</p>
             <p className="status">{status}</p>
             <button onClick={checkActiveTab}>Check active tab</button>
+
             {videoAvailable && (
                 <div>
                     <label htmlFor="playback-rate">Playback speed: </label>
@@ -116,6 +139,39 @@ export default function App() {
                         Apply speed
                     </button>
                 </div>
+            )}
+
+            {observation && (
+                <section>
+                    <h2>Page inspection</h2>
+                    <p>Videos found: {observation.videos.length}</p>
+                    <h3>Visible controls</h3>
+                    {observation.buttons.length === 0 ? (
+                        <p>No visible controls detected.</p>
+                    ) : (
+                        <ul>
+                            {observation.buttons.map((button, index) => (
+                                <li key={`${button.text}-${index}`}>
+                                    {button.text || button.ariaLabel || "Unlabeled control"}
+                                    {button.disabled ? " (disabled)" : ""}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+            <h3>Possible Next/Continue controls</h3>
+            {observation.navigationCandidates.length === 0 ? (
+                <p>No possible Next/Continue controls detected.</p>
+            ) : (
+                <ul>
+                    {observation.navigationCandidates.map((button, index) => (
+                        <li key={`navigation-${index}`}>
+                            {button.text || button.ariaLabel || "Unlabeled control"}
+                            {button.disabled ? " (disabled)" : ""}
+                        </li>
+                    ))}
+                </ul>
+            )}
+                </section>
             )}
         </main>
     )

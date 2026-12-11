@@ -14,56 +14,65 @@ export type ButtonObservation = {
     disabled: boolean
 }
 
-export type PageObservation={
+export type PageObservation = {
     url: string
     title: string
     videos: VideoObservation[]
     buttons: ButtonObservation[]
+    navigationCandidates: ButtonObservation[]
 
 }
 
-function isVisible(element: HTMLElement): boolean{
+function isVisible(element: HTMLElement): boolean {
     const style = window.getComputedStyle(element)
 
     return (
-        style.display!== "none" &&
+        style.display !== "none" &&
         style.visibility !== "hidden" &&
         style.opacity !== "0" &&
-        element.getClientRects().length>0
+        element.getClientRects().length > 0
     )
 }
 
-export function inspectPage(): PageObservation{
-    const videos = Array.from(document.querySelectorAll("video")).map((video)=>({
+export function inspectPage(): PageObservation {
+    const videos = Array.from(document.querySelectorAll("video")).map((video) => ({
         currentTime: video.currentTime,
-        duration: Number.isFinite(video.duration)? video.duration:null,
+        duration: Number.isFinite(video.duration) ? video.duration : null,
         paused: video.paused,
         playbackRate: video.playbackRate,
         ended: video.ended,
         seekableRangeCount: video.seekable.length,
-
+        
     }))
-    const buttons= Array.from(document.querySelectorAll<HTMLElement>("button, [role='button']"),
-        )
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>("button, [role='button']"),
+    )
         .filter(isVisible)
-        .slice(0,40)
-        .flatMap((element)=>{
-            const text= element.innerText.trim()
-            const ariaLabel= element.getAttribute("aria-label")?.trim() || undefined
-            if(!text && !ariaLabel){
+        .slice(0, 40)
+        .flatMap((element) => {
+            const text = element.innerText.trim()
+            const ariaLabel = element.getAttribute("aria-label")?.trim() || undefined
+            if (!text && !ariaLabel) {
                 return []
             }
             return [{
-                text, 
-                ...(ariaLabel? {ariaLabel}: {}),
-                disabled: (element instanceof HTMLButtonElement && element.disabled) || 
-                            element.getAttribute("aria-disabled")==="true"
+                text,
+                ...(ariaLabel ? { ariaLabel } : {}),
+                disabled: (element instanceof HTMLButtonElement && element.disabled) ||
+                    element.getAttribute("aria-disabled") === "true"
             }]
         })
+
+        const navigationCandidates = buttons.filter((button) =>
+            /\b(next|continue)\b/i.test(
+                `${button.text} ${button.ariaLabel ?? ""}`,
+            ),
+        )
+        
         return {
-            url: `${window.location.origin}${window.location.pathname}`,
-            title: document.title,
-            videos, 
-            buttons
-        }
+        url: `${window.location.origin}${window.location.pathname}`,
+        title: document.title,
+        videos,
+        buttons,
+        navigationCandidates
+    }
 }

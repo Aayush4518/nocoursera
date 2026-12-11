@@ -19,7 +19,7 @@
       "https://coursera.org/*",
       "https://*.coursera.org/*"
     ],
-    "js": ["content.js"],
+    "js": ["content.bundle.js"],
     "run_at": "document_idle"
   }
 ]
