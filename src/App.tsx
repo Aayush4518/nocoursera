@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 type ButtonObservation = {
     text: string
@@ -42,6 +42,35 @@ export default function App() {
     const [selectedRate, setSelectedRate] = useState(1)
     const [videoAvailable, setVideoAvailable] = useState(false)
     const [observation, setObservation] = useState<PageObservation | null>(null)
+    useEffect(()=>{
+        function handlePageObservation(message: {
+            type?: string
+            pageState?: PageState
+        }){
+            if(message?.type !== "ACTIVE_PAGE_OBSERVATION_CHANGED"){
+                return
+            }
+
+            const pageState = message.pageState
+            if(!pageState?.supported) return 
+            setObservation(pageState.observation?? null)
+            const player = pageState.player
+            const hasVideo = Boolean(pageState.videoDetected && player)
+            setVideoAvailable(hasVideo)
+
+            if(!hasVideo || !player){
+                setStatus(`Coursera page detected: ${pageState.pageTitle?? "Untitled page"}. No HTML video element detected`)
+                return
+            }
+
+            const duration = player.duration === null ? "unknown": `${Math.floor(player.duration)}s`
+            setStatus(`Video is ${player.paused? "paused":"playing"} rate ${player.playbackRate} x ${Math.floor(player.currentTime)}s / ${duration} browser reported seekable ranges: ${player.seekableRangeCount}`)
+        }
+        chrome.runtime.onMessage.addListener(handlePageObservation)
+        return()=>{
+            chrome.runtime.onMessage.removeListener(handlePageObservation)
+        }
+    }, [])
     async function checkActiveTab() {
         setObservation(null)
 

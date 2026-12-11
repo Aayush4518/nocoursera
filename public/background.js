@@ -3,6 +3,43 @@ chrome.runtime.onInstalled.addListener(() => {
     openPanelOnActionClick: true,
   })
 })
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+
+  if(message?.type === "PAGE_OBSERVATION_CHANGED"){
+    if(sender.id!== chrome.runtime.id || !sender.tab?.id || sender.frameId !==0){
+      return
+    }
+
+    let senderUrl
+    try{
+      senderUrl = new URL(sender.url)
+    }catch{
+      return
+    }
+    const isCoursera = senderUrl.hostname === "coursera.org" || senderUrl.hostname.endsWith(".coursera.org")
+
+    const pageState= message.pageState
+    if(
+      !isCoursera || !pageState || typeof pageState.supported!== "boolean" || !pageState.observation || !Array.isArray(pageState.observation.videos) || 
+      !Array.isArray(pageState.observation.buttons) || 
+      !Array.isArray(pageState.observation.navigationCandidates)
+    ){
+      return
+    }
+
+    chrome.tabs.query({active: true, lastFocusedWindow: true}, (tabs)=>{
+      if(tabs[0]?.id !== sender.tab.id) return
+
+      chrome.runtime.sendMessage({
+        type: "ACTIVE_PAGE_OBSERVATION_CHANGED",
+        pageState,
+        tabId: sender.tab.id,
+      })
+    })
+    return
+  }
+
   const isPageStateRequest = message?.type === "GET_ACTIVE_PAGE_STATE"
   const isPlaybackRequest = message?.type === "SET_PLAYBACK_SPEED"
 
