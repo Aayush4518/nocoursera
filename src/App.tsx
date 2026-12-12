@@ -20,6 +20,7 @@ type PageState = {
     videoDetected?: boolean,
     player?: PlayerState | null
     observation?: PageObservation
+    activity?: ActivityClassification
 
 }
 type PlayerState = {
@@ -28,6 +29,13 @@ type PlayerState = {
     duration: number | null
     playbackRate: number
     seekableRangeCount: number
+}
+
+type ActivityClassification = {
+    type: string
+    confidence: number
+    requiresStudent: boolean
+    evidence: string[]
 }
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
@@ -42,32 +50,35 @@ export default function App() {
     const [selectedRate, setSelectedRate] = useState(1)
     const [videoAvailable, setVideoAvailable] = useState(false)
     const [observation, setObservation] = useState<PageObservation | null>(null)
-    useEffect(()=>{
+    const [activity, setActivity] = useState<ActivityClassification | null>(null)
+    useEffect(() => {
         function handlePageObservation(message: {
             type?: string
             pageState?: PageState
-        }){
-            if(message?.type !== "ACTIVE_PAGE_OBSERVATION_CHANGED"){
+        }) {
+            if (message?.type !== "ACTIVE_PAGE_OBSERVATION_CHANGED") {
                 return
             }
 
             const pageState = message.pageState
-            if(!pageState?.supported) return 
-            setObservation(pageState.observation?? null)
+            if (!pageState?.supported) return
+            setObservation(pageState.observation ?? null)
             const player = pageState.player
             const hasVideo = Boolean(pageState.videoDetected && player)
             setVideoAvailable(hasVideo)
+            const activity = pageState.activity
+            setActivity(activity ?? null)
 
-            if(!hasVideo || !player){
-                setStatus(`Coursera page detected: ${pageState.pageTitle?? "Untitled page"}. No HTML video element detected`)
+            if (!hasVideo || !player) {
+                setStatus(`Coursera page detected: ${pageState.pageTitle ?? "Untitled page"}. No HTML video element detected`)
                 return
             }
 
-            const duration = player.duration === null ? "unknown": `${Math.floor(player.duration)}s`
-            setStatus(`Video is ${player.paused? "paused":"playing"} rate ${player.playbackRate} x ${Math.floor(player.currentTime)}s / ${duration} browser reported seekable ranges: ${player.seekableRangeCount}`)
+            const duration = player.duration === null ? "unknown" : `${Math.floor(player.duration)}s`
+            setStatus(`Video is ${player.paused ? "paused" : "playing"} rate ${player.playbackRate} x ${Math.floor(player.currentTime)}s / ${duration} browser reported seekable ranges: ${player.seekableRangeCount}`)
         }
         chrome.runtime.onMessage.addListener(handlePageObservation)
-        return()=>{
+        return () => {
             chrome.runtime.onMessage.removeListener(handlePageObservation)
         }
     }, [])
@@ -76,6 +87,7 @@ export default function App() {
 
         setVideoAvailable(false)
         setStatus("Checking active tab...")
+
 
         await new Promise<void>((resolve) => {
             window.setTimeout(resolve, 500)
@@ -95,6 +107,7 @@ export default function App() {
                 }
 
                 setObservation(response.observation ?? null)
+                setActivity(response.activity ?? null)
 
                 //missing video
                 if (!response.videoDetected || !response.player) {
@@ -187,19 +200,31 @@ export default function App() {
                             ))}
                         </ul>
                     )}
-            <h3>Possible Next/Continue controls</h3>
-            {observation.navigationCandidates.length === 0 ? (
-                <p>No possible Next/Continue controls detected.</p>
-            ) : (
-                <ul>
-                    {observation.navigationCandidates.map((button, index) => (
-                        <li key={`navigation-${index}`}>
-                            {button.text || button.ariaLabel || "Unlabeled control"}
-                            {button.disabled ? " (disabled)" : ""}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                    <h3>Possible Next/Continue controls</h3>
+                    {observation.navigationCandidates.length === 0 ? (
+                        <p>No possible Next/Continue controls detected.</p>
+                    ) : (
+                        <ul>
+                            {observation.navigationCandidates.map((button, index) => (
+                                <li key={`navigation-${index}`}>
+                                    {button.text || button.ariaLabel || "Unlabeled control"}
+                                    {button.disabled ? " (disabled)" : ""}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {activity && (
+                        <div>
+                            <h3>Current activity: {activity.type}</h3>
+                            <p>Confidence: {Math.round(activity.confidence * 100)}%</p>
+                            <p>{activity.requiresStudent ? "Student attention required" : "No student action required"}</p>
+                            <ul>
+                                {activity.evidence.map((item, index) => (
+                                    <li key={`evidence-${index}`}>{item}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </section>
             )}
         </main>

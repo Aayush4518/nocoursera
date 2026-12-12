@@ -1,4 +1,5 @@
 import { inspectPage } from "./dom-inspector"
+import { classifyActivity } from "./activity-classifier"
 
 
 function getPageState() {
@@ -6,12 +7,14 @@ function getPageState() {
     const hostname = window.location.hostname
     const supported = hostname === "coursera.org" || hostname.endsWith(".coursera.org")
 
+
     return {
         supported,
         pageTitle: observation.title,
         videoDetected: observation.videos.length > 0,
         player: observation.videos[0] ?? null,
-        observation
+        observation,
+        activity: classifyActivity(observation)
 
     }
 }
