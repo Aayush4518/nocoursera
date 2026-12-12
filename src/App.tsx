@@ -12,6 +12,7 @@ type PageObservation = {
     videos: PlayerState[]
     buttons: ButtonObservation[]
     navigationCandidates: ButtonObservation[]
+    headings: string[]
 }
 
 type PageState = {
@@ -187,6 +188,16 @@ export default function App() {
                 <section>
                     <h2>Page inspection</h2>
                     <p>Videos found: {observation.videos.length}</p>
+                    <h3>Page headings</h3>
+                    {observation.headings.length === 0 ? (
+                        <p>No visible headings detected.</p>
+                    ) : (
+                        <ul>
+                            {observation.headings.map((heading, index) => (
+                                <li key={`heading-${index}`}>{heading}</li>
+                            ))}
+                        </ul>
+                    )}
                     <h3>Visible controls</h3>
                     {observation.buttons.length === 0 ? (
                         <p>No visible controls detected.</p>
