@@ -20,6 +20,7 @@ export type PageObservation = {
     videos: VideoObservation[]
     buttons: ButtonObservation[]
     navigationCandidates: ButtonObservation[]
+    headings: string[]
 
 }
 
@@ -42,8 +43,16 @@ export function inspectPage(): PageObservation {
         playbackRate: video.playbackRate,
         ended: video.ended,
         seekableRangeCount: video.seekable.length,
-        
+
     }))
+    const headings = Array.from(
+        document.querySelectorAll<HTMLElement>("h1, h2, h3"),
+    )
+        .filter(isVisible)
+        .map((element) => element.innerText.trim())
+        .filter(Boolean)
+        .slice(0, 20)
+
     const buttons = Array.from(document.querySelectorAll<HTMLElement>("button, [role='button']"),
     )
         .filter(isVisible)
@@ -62,17 +71,18 @@ export function inspectPage(): PageObservation {
             }]
         })
 
-        const navigationCandidates = buttons.filter((button) =>
-            /\b(next|continue)\b/i.test(
-                `${button.text} ${button.ariaLabel ?? ""}`,
-            ),
-        )
-        
-        return {
+    const navigationCandidates = buttons.filter((button) =>
+        /\b(next|continue)\b/i.test(
+            `${button.text} ${button.ariaLabel ?? ""}`,
+        ),
+    )
+
+    return {
         url: `${window.location.origin}${window.location.pathname}`,
         title: document.title,
         videos,
         buttons,
-        navigationCandidates
+        navigationCandidates,
+        headings
     }
 }
