@@ -5,6 +5,7 @@ export type VideoObservation = {
     playbackRate: number
     ended: boolean
     seekableRangeCount: number
+    readyState: number
 
 }
 
@@ -43,6 +44,7 @@ export function inspectPage(): PageObservation {
         playbackRate: video.playbackRate,
         ended: video.ended,
         seekableRangeCount: video.seekable.length,
+        readyState: video.readyState
 
     }))
     const headings = Array.from(

@@ -8,7 +8,8 @@ export type ActivityType=
     | "assignment"
     | "discussion"
     | "completion"
-    | "unknown"
+    | "unknown" 
+    | "loading"
 
 export type ActivityClassification = {
     type: ActivityType
@@ -20,6 +21,15 @@ export type ActivityClassification = {
 
 export function classifyActivity(observation: PageObservation): ActivityClassification{
     const videos = observation.videos
+
+    if(videos.length===1 && videos[0].readyState===0){
+        return{
+            type: "loading",
+            confidence: 0.9,
+            requiresStudent: false,
+            evidence: ["Video metadata has not loaded yet"],
+        }
+    }
 
     if(videos.length===1 && videos[0].duration!==null){
         return {

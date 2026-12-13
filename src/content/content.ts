@@ -22,6 +22,13 @@ function getPageState() {
 let inspectionTimer: number | undefined
 let lastObservationKey = ""
 
+function schedulePageObservation(){
+    if(inspectionTimer!==undefined){
+        window.clearTimeout(inspectionTimer)
+    }
+    inspectionTimer = window.setTimeout(publishPageObservation, 250)
+}
+
 function publishPageObservation() {
     const pageState = getPageState()
     const observationKey = JSON.stringify(pageState)
@@ -39,13 +46,9 @@ function publishPageObservation() {
 
 //built in web api by the browser
 const pageObserver = new MutationObserver(() => {
-
-    if (inspectionTimer !== undefined) {
-        window.clearTimeout(inspectionTimer)
-    }
-    inspectionTimer = window.setTimeout(publishPageObservation, 250)
-
+    schedulePageObservation()
 })
+
 //for <html>  observations
 if (document.documentElement) {
     pageObserver.observe(document.documentElement, {
@@ -55,6 +58,7 @@ if (document.documentElement) {
         attributes: true,
         attributeFilter: ["aria-label", "aria-disabled", "disabled", "role"],
     })
+    document.addEventListener("loadedmetadata", schedulePageObservation, true)
     publishPageObservation()
 }
 
