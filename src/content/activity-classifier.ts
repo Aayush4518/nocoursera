@@ -23,6 +23,9 @@ export type ActivityClassification = {
 export function classifyActivity(observation: PageObservation): ActivityClassification{
     const videos = observation.videos
     const audios = observation.audio
+    const evidence= videos.length > 1? "Multiple video elements were detected": videos.length===1?"A video element was detected, but duration is unknown"
+                    :audios.length>1?"Multiple audio elements were detected": audios.length===1?"An audio element was detected, but duration is unknown"
+                    : "No video or audio elements were detected"
 
     if(videos.length===1 && videos[0].readyState===0){
         return{
@@ -58,10 +61,12 @@ export function classifyActivity(observation: PageObservation): ActivityClassifi
             evidence:["One audio element with a known duration was detected"]
         }
     }
+    
     return {
         type: "unknown",
         confidence: 0.25,
         requiresStudent: true,
-        evidence: [videos.length===0? "No video element was detected": videos.length>1? "Multiple video elements were detected":"A video was detected, but the duration was unknown"]
+        evidence: [evidence]
+        
     }
 }
