@@ -10,6 +10,7 @@ export type ActivityType=
     | "completion"
     | "unknown" 
     | "loading"
+    | "audio"
 
 export type ActivityClassification = {
     type: ActivityType
@@ -21,6 +22,7 @@ export type ActivityClassification = {
 
 export function classifyActivity(observation: PageObservation): ActivityClassification{
     const videos = observation.videos
+    const audios = observation.audio
 
     if(videos.length===1 && videos[0].readyState===0){
         return{
@@ -37,6 +39,23 @@ export function classifyActivity(observation: PageObservation): ActivityClassifi
             confidence: 0.9,
             requiresStudent: false,
             evidence: ["One video element with a known duration was detected"],
+        }
+    }
+    if(videos.length===0 && audios.length===1 && audios[0].readyState===0){
+        return{
+            type: "loading",
+            confidence: 0.8,
+            requiresStudent: false,
+            evidence:["Audio metadata has not loaded yet"]
+        }
+    }
+
+    if(videos.length===0 && audios.length===1 && audios[0].duration!==null){
+        return{
+            type: "audio",
+            confidence: 0.9,
+            requiresStudent: false,
+            evidence:["One audio element with a known duration was detected"]
         }
     }
     return {

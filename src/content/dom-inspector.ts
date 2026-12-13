@@ -9,6 +9,12 @@ export type VideoObservation = {
 
 }
 
+export type AudioObservation = {
+    duration: number | null
+    paused: boolean
+    readyState: number
+}
+
 export type ButtonObservation = {
     text: string
     ariaLabel?: string
@@ -22,6 +28,7 @@ export type PageObservation = {
     buttons: ButtonObservation[]
     navigationCandidates: ButtonObservation[]
     headings: string[]
+    audio: AudioObservation[]
 
 }
 
@@ -46,6 +53,11 @@ export function inspectPage(): PageObservation {
         seekableRangeCount: video.seekable.length,
         readyState: video.readyState
 
+    }))
+    const audio = Array.from(document.querySelectorAll("audio")).map((element) => ({
+        duration: Number.isFinite(element.duration) ? element.duration : null,
+        paused: element.paused,
+        readyState: element.readyState
     }))
     const headings = Array.from(
         document.querySelectorAll<HTMLElement>("h1, h2, h3"),
@@ -85,6 +97,7 @@ export function inspectPage(): PageObservation {
         videos,
         buttons,
         navigationCandidates,
-        headings
+        headings,
+        audio
     }
 }
