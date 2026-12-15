@@ -60,6 +60,7 @@ if (document.documentElement) {
     })
     document.addEventListener("loadedmetadata", schedulePageObservation, true)
     publishPageObservation()
+    document.addEventListener("ended", schedulePageObservation, true)
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

@@ -21,11 +21,21 @@ export type ActivityClassification = {
 }
 
 export function classifyActivity(observation: PageObservation): ActivityClassification{
+
     const videos = observation.videos
     const audios = observation.audio
     const evidence= videos.length > 1? "Multiple video elements were detected": videos.length===1?"A video element was detected, but duration is unknown"
                     :audios.length>1?"Multiple audio elements were detected": audios.length===1?"An audio element was detected, but duration is unknown"
                     : "No video or audio elements were detected"
+
+    if(videos.length===1 && videos[0].ended){
+        return {
+            type: "completion",
+            confidence: 0.95,
+            requiresStudent: false,
+            evidence: ["The video element reports playback ended"]
+        }
+    }
 
     if(videos.length===1 && videos[0].readyState===0){
         return{
