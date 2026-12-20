@@ -14,6 +14,10 @@ type PageObservation = {
     navigationCandidates: ButtonObservation[]
     headings: string[]
     safeNavigationCandidate: ButtonObservation | null
+    currentItem: {
+        ariaLabel: string
+        completed: boolean
+    } | null
 }
 
 type PageState = {
@@ -189,6 +193,19 @@ export default function App() {
                 <section>
                     <h2>Page inspection</h2>
                     <p>Videos found: {observation.videos.length}</p>
+                    <h3>Current chapter completion</h3>
+                    {observation.currentItem ? (
+                        <>
+                            <p>{observation.currentItem.ariaLabel}</p>
+                            <p>
+                                {observation.currentItem.completed
+                                    ? "Chapter marked completed"
+                                    : "Chapter not marked completed"}
+                            </p>
+                        </>
+                    ) : (
+                        <p>No current chapter item detected.</p>
+                    )}
                     <h3>Page headings</h3>
                     {observation.headings.length === 0 ? (
                         <p>No visible headings detected.</p>
@@ -233,7 +250,11 @@ export default function App() {
                                 observation.safeNavigationCandidate.ariaLabel}
                         </p>
                     ) : (
-                        <p>No unique enabled Next/Continue control found.</p>
+                        <p>
+                            {observation.currentItem?.completed
+                                ? "No unique enabled Next/Continue control found."
+                                : "Navigation is not marked safe until the current chapter is completed."}
+                        </p>
                     )}
                     {activity && (
                         <div>

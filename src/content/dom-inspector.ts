@@ -30,6 +30,10 @@ export type PageObservation = {
     headings: string[]
     audio: AudioObservation[]
     safeNavigationCandidate: ButtonObservation|null
+    currentItem: {
+        ariaLabel: string
+        completed: boolean
+    } | null
 
 }
 
@@ -93,7 +97,23 @@ export function inspectPage(): PageObservation {
     )
 
     const enabledNavigationCandidates = navigationCandidates.filter((button)=> !button.disabled)
-    const safeNavigationCandidate= enabledNavigationCandidates.length===1?enabledNavigationCandidates[0]:null
+    const currentItemLabel = document
+        .querySelector<HTMLAnchorElement>(
+            '[data-current-item="true"] a[aria-label]',
+        )
+        ?.getAttribute("aria-label")
+        ?.trim() ?? null
+
+    const currentItem = currentItemLabel
+        ? {
+            ariaLabel: currentItemLabel,
+            completed: /(?:^|,\s*)completed(?:,|$)/i.test(currentItemLabel),
+        }
+        : null
+    const safeNavigationCandidate =
+        currentItem?.completed && enabledNavigationCandidates.length === 1
+            ? enabledNavigationCandidates[0]
+            : null
 
     return {
         url: `${window.location.origin}${window.location.pathname}`,
@@ -103,6 +123,7 @@ export function inspectPage(): PageObservation {
         navigationCandidates,
         headings,
         audio,
-        safeNavigationCandidate
+        safeNavigationCandidate,
+        currentItem,
     }
 }
