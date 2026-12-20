@@ -13,6 +13,7 @@ type PageObservation = {
     buttons: ButtonObservation[]
     navigationCandidates: ButtonObservation[]
     headings: string[]
+    safeNavigationCandidate: ButtonObservation | null
 }
 
 type PageState = {
@@ -223,6 +224,16 @@ export default function App() {
                                 </li>
                             ))}
                         </ul>
+                    )}
+                    <h3>Navigation safety check</h3>
+                    {observation.safeNavigationCandidate ? (
+                        <p>
+                            One enabled candidate:{" "}
+                            {observation.safeNavigationCandidate.text ||
+                                observation.safeNavigationCandidate.ariaLabel}
+                        </p>
+                    ) : (
+                        <p>No unique enabled Next/Continue control found.</p>
                     )}
                     {activity && (
                         <div>

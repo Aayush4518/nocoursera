@@ -29,6 +29,7 @@ export type PageObservation = {
     navigationCandidates: ButtonObservation[]
     headings: string[]
     audio: AudioObservation[]
+    safeNavigationCandidate: ButtonObservation|null
 
 }
 
@@ -91,6 +92,9 @@ export function inspectPage(): PageObservation {
         ),
     )
 
+    const enabledNavigationCandidates = navigationCandidates.filter((button)=> !button.disabled)
+    const safeNavigationCandidate= enabledNavigationCandidates.length===1?enabledNavigationCandidates[0]:null
+
     return {
         url: `${window.location.origin}${window.location.pathname}`,
         title: document.title,
@@ -98,6 +102,7 @@ export function inspectPage(): PageObservation {
         buttons,
         navigationCandidates,
         headings,
-        audio
+        audio,
+        safeNavigationCandidate
     }
 }
