@@ -1,6 +1,6 @@
 import { inspectPage } from "./dom-inspector"
 import { classifyActivity } from "./activity-classifier"
-
+import { findSafeNavigationElement } from "./dom-inspector"
 
 function getPageState() {
     const observation = inspectPage()
@@ -19,6 +19,7 @@ function getPageState() {
     }
 }
 
+let lastNavigationKey=""
 let inspectionTimer: number | undefined
 let lastObservationKey = ""
 
@@ -63,7 +64,36 @@ if (document.documentElement) {
     document.addEventListener("ended", schedulePageObservation, true)
 }
 
+
+//reaches the target and one click per chapter
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if(message?.type === "NAVIGATE_NEXT"){
+        const target = findSafeNavigationElement()
+        const currentItemLabel = document
+        .querySelector<HTMLAnchorElement>(
+            '[data-current-item="true"] a[aria-label]',
+        )
+        ?.getAttribute("aria-label")
+        ?.trim()
+
+        if(!target || !currentItemLabel){
+            sendResponse({ok: false, reason: "NAVIGATION_NOT_SAFE"})
+            return
+        }
+
+        const navigationKey = `${window.location.pathname}|${currentItemLabel}`
+        if(lastNavigationKey === navigationKey){
+            sendResponse({ok: false, reason :"ALREADY_NAVIGATED"})
+            return
+        }
+
+        lastNavigationKey = navigationKey
+        target.click()
+        sendResponse({ok: true})
+        return
+    }
+
+
     if (message?.type === "SET_PLAYBACK_SPEED") {
         const allowedRate = [0.75, 1, 1.25, 1.5, 1.75, 2]
 

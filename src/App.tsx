@@ -50,6 +50,10 @@ type PlaybackResponse = {
     reason?: string
     playbackRate?: number
 }
+type NavigationReponse={
+    ok: boolean
+    reason?: string
+}
 export default function App() {
 
     const [status, setStatus] = useState("Check the active tab to begin with")
@@ -157,6 +161,22 @@ export default function App() {
 
                 setStatus(`Playback speed is now ${response.playbackRate}x.`)
             },
+        )
+    }
+    function navigationToNextItem(){
+        setStatus("Checking whether navigation can be done..")
+        chrome.runtime.sendMessage(
+            {type: "NAVIGATION_NEXT"},
+            (response?: NavigationReponse)=>{
+                if(chrome.runtime.lastError){
+                    setStatus("Could not contact the Coursera page")
+                    return
+                }if(!response?.ok){
+                    setStatus(`Navigation Blocked: ${response?.reason?? "unknown reason"}`)
+                    return
+                }
+                setStatus("Clicked the next item")
+            }
         )
     }
     return (

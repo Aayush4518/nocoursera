@@ -127,3 +127,33 @@ export function inspectPage(): PageObservation {
         currentItem,
     }
 }
+
+export function findSafeNavigationElement(): HTMLElement | null {
+    const currentItemLabel = document
+        .querySelector<HTMLAnchorElement>(
+            '[data-current-item="true"] a[aria-label]'
+        )
+        ?.getAttribute("aria-label")
+        ?.trim()
+
+    if (!currentItemLabel || !/(?:^|,\s*)completed(?:,|$)/i.test(currentItemLabel)) {
+        return null
+    }
+
+    const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>("button, [role='button']")
+    )
+        .filter(isVisible)
+        .filter(
+            (element) =>
+                !(element instanceof HTMLButtonElement && element.disabled) &&
+                element.getAttribute("aria-disabled") !== "true"
+        )
+        .filter((element) =>
+            /\b(next|continue)\b/i.test(
+                `${element.innerText} ${element.getAttribute("aria-label") ?? ""}`
+            )
+        )
+
+    return candidates.length === 1 ? candidates[0] : null
+}

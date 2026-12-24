@@ -42,10 +42,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   const isPageStateRequest = message?.type === "GET_ACTIVE_PAGE_STATE"
   const isPlaybackRequest = message?.type === "SET_PLAYBACK_SPEED"
+  const isNavigationRequest = message?.type=== "NAVIGATE_NEXT"
 
-  if (!isPageStateRequest && !isPlaybackRequest) return
+  if(!isPageStateRequest && !isPlaybackRequest && !isNavigationRequest) return
 
-  if (sender.id !== chrome.runtime.id || sender.tab) {
+  if(sender.id !== chrome.runtime.id || sender.tab){
     sendResponse({ ok: false, reason: "INVALID_SENDER" })
     return
   }
@@ -71,7 +72,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     const request = isPageStateRequest
       ? { type: "GET_PAGE_STATE" }
-      : { type: "SET_PLAYBACK_SPEED", rate: message.rate }
+      :isPlaybackRequest
+      ? { type: "SET_PLAYBACK_SPEED", rate: message.rate }
+      :{type: "NAVIGATE_NEXT"}
 
     chrome.tabs.sendMessage(tabId, request, (response) => {
       if (chrome.runtime.lastError) {
