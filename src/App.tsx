@@ -50,7 +50,7 @@ type PlaybackResponse = {
     reason?: string
     playbackRate?: number
 }
-type NavigationResponse={
+type NavigationResponse = {
     ok: boolean
     reason?: string
 }
@@ -163,16 +163,16 @@ export default function App() {
             },
         )
     }
-    function navigateToNextItem(){
+    function navigateToNextItem() {
         setStatus("Checking whether navigation can be done..")
         chrome.runtime.sendMessage(
-            {type: "NAVIGATE_NEXT"},
-            (response?: NavigationResponse)=>{
-                if(chrome.runtime.lastError){
+            { type: "NAVIGATE_NEXT" },
+            (response?: NavigationResponse) => {
+                if (chrome.runtime.lastError) {
                     setStatus("Could not contact the Coursera page")
                     return
-                }if(!response?.ok){
-                    setStatus(`Navigation Blocked: ${response?.reason?? "unknown reason"}`)
+                } if (!response?.ok) {
+                    setStatus(`Navigation Blocked: ${response?.reason ?? "unknown reason"}`)
                     return
                 }
                 setStatus("Clicked the next item")
@@ -287,6 +287,11 @@ export default function App() {
                                 ))}
                             </ul>
                         </div>
+                    )}
+                    {observation.safeNavigationCandidate && (
+                        <button type="button" onClick={navigateToNextItem}>
+                            Navigate to next item
+                        </button>
                     )}
                 </section>
             )}
