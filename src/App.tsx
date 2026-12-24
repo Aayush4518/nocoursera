@@ -50,7 +50,7 @@ type PlaybackResponse = {
     reason?: string
     playbackRate?: number
 }
-type NavigationReponse={
+type NavigationResponse={
     ok: boolean
     reason?: string
 }
@@ -163,11 +163,11 @@ export default function App() {
             },
         )
     }
-    function navigationToNextItem(){
+    function navigateToNextItem(){
         setStatus("Checking whether navigation can be done..")
         chrome.runtime.sendMessage(
-            {type: "NAVIGATION_NEXT"},
-            (response?: NavigationReponse)=>{
+            {type: "NAVIGATE_NEXT"},
+            (response?: NavigationResponse)=>{
                 if(chrome.runtime.lastError){
                     setStatus("Could not contact the Coursera page")
                     return
