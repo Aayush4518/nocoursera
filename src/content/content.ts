@@ -43,6 +43,20 @@ function publishPageObservation() {
         type: "PAGE_OBSERVATION_CHANGED",
         pageState
     })
+
+    const currentItemLabel= pageState.observation.currentItem?.ariaLabel
+
+    if(pageState.observation.safeNavigationCandidate && currentItemLabel){
+        const navigationKey= `${window.location.pathname}|${currentItemLabel}`
+        if(lastNavigationKey!==navigationKey){
+            const target= findSafeNavigationElement()
+
+            if(target){
+                lastNavigationKey=navigationKey
+                target.click()
+            }
+        }
+    }
 }
 
 //built in web api by the browser
