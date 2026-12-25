@@ -27,6 +27,7 @@ type PageState = {
     player?: PlayerState | null
     observation?: PageObservation
     activity?: ActivityClassification
+    automationEnabled?: boolean
 
 }
 type PlayerState = {
@@ -54,6 +55,13 @@ type NavigationResponse = {
     ok: boolean
     reason?: string
 }
+
+type AutomationResponse = {
+    ok: boolean
+    reason?: string
+    enabled?: boolean
+}
+
 export default function App() {
 
     const [status, setStatus] = useState("Check the active tab to begin with")
@@ -61,6 +69,7 @@ export default function App() {
     const [videoAvailable, setVideoAvailable] = useState(false)
     const [observation, setObservation] = useState<PageObservation | null>(null)
     const [activity, setActivity] = useState<ActivityClassification | null>(null)
+    const [automationEnabled, setAutomationEnabled] = useState(true)
     useEffect(() => {
         function handlePageObservation(message: {
             type?: string
@@ -78,6 +87,7 @@ export default function App() {
             setVideoAvailable(hasVideo)
             const activity = pageState.activity
             setActivity(activity ?? null)
+            setAutomationEnabled(pageState.automationEnabled ?? true)
 
             if (!hasVideo || !player) {
                 setStatus(`Coursera page detected: ${pageState.pageTitle ?? "Untitled page"}. No HTML video element detected`)
@@ -115,6 +125,7 @@ export default function App() {
                     setStatus("This is not a supported Coursera page")
                     return
                 }
+                setAutomationEnabled(response?.automationEnabled ?? true)
 
                 setObservation(response.observation ?? null)
                 setActivity(response.activity ?? null)
@@ -179,12 +190,36 @@ export default function App() {
             }
         )
     }
+    function toggleAutomation() {
+        const nextEnabled = !automationEnabled
+        chrome.runtime.sendMessage({ type: "SET_AUTOMATION_ENABLED", enabled: nextEnabled },
+            (response?: AutomationResponse) => {
+                if (chrome.runtime.lastError) {
+                    setStatus("Could not contact the Coursera page")
+                    return
+                }
+                if (!response?.ok || response.enabled === undefined) {
+                    setStatus(`Could not update automation: ${response?.reason ?? "unknown error"}`)
+                    return
+                }
+                setAutomationEnabled(response.enabled)
+                setStatus(response.enabled ? "Automatic navigation resumed" : "Automatic navigation paused")
+            }
+        )
+    }
     return (
         <main>
             <h1>nocoursera</h1>
             <p>Your Coursera companion is ready to set up</p>
             <p className="status">{status}</p>
             <button onClick={checkActiveTab}>Check active tab</button>
+            {observation && (
+                <button type="button" onClick={toggleAutomation}>
+                    {automationEnabled
+                        ? "Pause automatic navigation"
+                        : "Resume automatic navigation"}
+                </button>
+            )}
 
             {videoAvailable && (
                 <div>

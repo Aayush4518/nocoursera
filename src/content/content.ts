@@ -14,7 +14,8 @@ function getPageState() {
         videoDetected: observation.videos.length > 0,
         player: observation.videos[0] ?? null,
         observation,
-        activity: classifyActivity(observation)
+        activity: classifyActivity(observation),
+        automationEnabled
 
     }
 }
@@ -23,6 +24,7 @@ let lastNavigationKey=""
 let pendingNavigationFromItem: string | null = null
 let inspectionTimer: number | undefined
 let lastObservationKey = ""
+let automationEnabled= true
 
 function schedulePageObservation(){
     if(inspectionTimer!==undefined){
@@ -52,7 +54,7 @@ function publishPageObservation() {
         pendingNavigationFromItem=null
     }
 
-    if(pageState.observation.safeNavigationCandidate && currentItemLabel){
+    if(automationEnabled && pageState.observation.safeNavigationCandidate && currentItemLabel){
         const navigationKey= `${window.location.pathname}|${currentItemLabel}`
         if(lastNavigationKey!==navigationKey){
             const target= findSafeNavigationElement()
@@ -88,6 +90,23 @@ if (document.documentElement) {
 
 //reaches the target and one click per chapter
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+
+    if(message?.type === "SET_AUTOMATION_ENABLED"){
+        if(typeof message.enabled!=="boolean"){
+            sendResponse({ok: false, reason: "INVALID_ENABLED_STATE"})
+            return
+        }
+        automationEnabled=message.enabled
+
+        if(automationEnabled){
+            lastObservationKey=""
+            publishPageObservation()
+
+        }
+
+        sendResponse({ok:true, enabled: automationEnabled})
+        return
+    }
     if(message?.type === "NAVIGATE_NEXT"){
         const target = findSafeNavigationElement()
         const currentItemLabel = document

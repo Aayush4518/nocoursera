@@ -43,8 +43,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const isPageStateRequest = message?.type === "GET_ACTIVE_PAGE_STATE"
   const isPlaybackRequest = message?.type === "SET_PLAYBACK_SPEED"
   const isNavigationRequest = message?.type=== "NAVIGATE_NEXT"
+  const isAutomationToggleRequest= message?.type==="SET_AUTOMATION_ENABLED"
 
-  if(!isPageStateRequest && !isPlaybackRequest && !isNavigationRequest) return
+  if(!isPageStateRequest && !isPlaybackRequest && !isNavigationRequest && !isAutomationToggleRequest) return
 
   if(sender.id !== chrome.runtime.id || sender.tab){
     sendResponse({ ok: false, reason: "INVALID_SENDER" })
@@ -55,6 +56,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (isPlaybackRequest && !allowedRates.includes(message.rate)) {
     sendResponse({ ok: false, reason: "INVALID_RATE" })
+    return
+  }
+
+  if(isAutomationToggleRequest && typeof message.enabled !== "boolean") {
+    sendResponse({ok: false, reason: "INVALID_ENABLED_STATE"})
     return
   }
 
@@ -74,7 +80,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       ? { type: "GET_PAGE_STATE" }
       :isPlaybackRequest
       ? { type: "SET_PLAYBACK_SPEED", rate: message.rate }
-      :{type: "NAVIGATE_NEXT"}
+      :isNavigationRequest
+      ?{type: "NAVIGATE_NEXT"}
+      :{type: "SET_AUTOMATION_ENABLED", enabled: message.enabled}
 
     chrome.tabs.sendMessage(tabId, request, (response) => {
       if (chrome.runtime.lastError) {
