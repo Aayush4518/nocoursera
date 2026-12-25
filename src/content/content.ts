@@ -20,6 +20,7 @@ function getPageState() {
 }
 
 let lastNavigationKey=""
+let pendingNavigationFromItem: string | null = null
 let inspectionTimer: number | undefined
 let lastObservationKey = ""
 
@@ -46,6 +47,11 @@ function publishPageObservation() {
 
     const currentItemLabel= pageState.observation.currentItem?.ariaLabel
 
+    if(pendingNavigationFromItem){
+        if(!currentItemLabel || currentItemLabel === pendingNavigationFromItem) return
+        pendingNavigationFromItem=null
+    }
+
     if(pageState.observation.safeNavigationCandidate && currentItemLabel){
         const navigationKey= `${window.location.pathname}|${currentItemLabel}`
         if(lastNavigationKey!==navigationKey){
@@ -53,6 +59,7 @@ function publishPageObservation() {
 
             if(target){
                 lastNavigationKey=navigationKey
+                pendingNavigationFromItem=currentItemLabel
                 target.click()
             }
         }
@@ -102,6 +109,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
 
         lastNavigationKey = navigationKey
+        pendingNavigationFromItem= currentItemLabel
         target.click()
         sendResponse({ok: true})
         return
