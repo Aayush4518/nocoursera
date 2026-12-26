@@ -46,6 +46,13 @@ type ActivityClassification = {
 }
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
+function getStatusTone(status: string, hasObservation: boolean) {
+    if (/checking|setting/i.test(status)) return "busy"
+    if (/could not|blocked|not a supported/i.test(status)) return "error"
+    return hasObservation ? "active" : "idle"
+}
+
 type PlaybackResponse = {
     ok: boolean
     reason?: string
@@ -207,128 +214,148 @@ export default function App() {
             }
         )
     }
+    const statusTone = getStatusTone(status, Boolean(observation))
+
     return (
-        <main>
-            <h1>nocoursera</h1>
-            <p>Your Coursera companion is ready to set up</p>
-            <p className="status">{status}</p>
-            <button onClick={checkActiveTab}>Check active tab</button>
-            {observation && (
-                <button type="button" onClick={toggleAutomation}>
-                    {automationEnabled
-                        ? "Pause automatic navigation"
-                        : "Resume automatic navigation"}
+        <main className="app-shell">
+            <header className="topbar">
+                <h1>nocoursera</h1>
+                <button className="quiet-button" type="button" onClick={checkActiveTab}>
+                    Check tab
                 </button>
-            )}
+            </header>
 
-            {videoAvailable && (
-                <div>
-                    <label htmlFor="playback-rate">Playback speed: </label>
-                    <select
-                        id="playback-rate"
-                        value={selectedRate}
-                        onChange={(event) => {
-                            const rate = Number(event.target.value)
-                            setSelectedRate(rate)
-                        }}
-                    >
-                        {playbackRates.map((rate) => (
-                            <option key={rate} value={rate}>
-                                {rate}x
-                            </option>
-                        ))}
-                    </select>
-                    <button type="button" onClick={applyPlaybackRate}>
-                        Apply speed
-                    </button>
+            <div className={`status status--${statusTone}`} role="status" aria-live="polite">
+                <span className="status-dot" aria-hidden="true" />
+                <p>{status}</p>
+            </div>
+
+            <section className="playback-section" aria-labelledby="playback-heading">
+                <div className="section-heading">
+                    <h2 id="playback-heading">Playback speed</h2>
+                    {videoAvailable && <span className="section-meta">Video ready</span>}
                 </div>
-            )}
+                {videoAvailable ? (
+                    <div className="playback-controls">
+                        <label className="sr-only" htmlFor="playback-rate">Playback speed</label>
+                        <select
+                            id="playback-rate"
+                            value={selectedRate}
+                            onChange={(event) => setSelectedRate(Number(event.target.value))}
+                        >
+                            {playbackRates.map((rate) => (
+                                <option key={rate} value={rate}>{rate}x</option>
+                            ))}
+                        </select>
+                        <button className="primary-button" type="button" onClick={applyPlaybackRate}>
+                            Apply speed
+                        </button>
+                    </div>
+                ) : (
+                    <p className="supporting-copy">Check the active tab to show video controls.</p>
+                )}
+            </section>
 
             {observation && (
-                <section>
-                    <h2>Page inspection</h2>
-                    <p>Videos found: {observation.videos.length}</p>
-                    <h3>Current chapter completion</h3>
-                    {observation.currentItem ? (
-                        <>
-                            <p>{observation.currentItem.ariaLabel}</p>
-                            <p>
-                                {observation.currentItem.completed
-                                    ? "Chapter marked completed"
-                                    : "Chapter not marked completed"}
-                            </p>
-                        </>
-                    ) : (
-                        <p>No current chapter item detected.</p>
-                    )}
-                    <h3>Page headings</h3>
-                    {observation.headings.length === 0 ? (
-                        <p>No visible headings detected.</p>
-                    ) : (
-                        <ul>
-                            {observation.headings.map((heading, index) => (
-                                <li key={`heading-${index}`}>{heading}</li>
-                            ))}
-                        </ul>
-                    )}
-                    <h3>Visible controls</h3>
-                    {observation.buttons.length === 0 ? (
-                        <p>No visible controls detected.</p>
-                    ) : (
-                        <ul>
-                            {observation.buttons.map((button, index) => (
-                                <li key={`${button.text}-${index}`}>
-                                    {button.text || button.ariaLabel || "Unlabeled control"}
-                                    {button.disabled ? " (disabled)" : ""}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <h3>Possible Next/Continue controls</h3>
-                    {observation.navigationCandidates.length === 0 ? (
-                        <p>No possible Next/Continue controls detected.</p>
-                    ) : (
-                        <ul>
-                            {observation.navigationCandidates.map((button, index) => (
-                                <li key={`navigation-${index}`}>
-                                    {button.text || button.ariaLabel || "Unlabeled control"}
-                                    {button.disabled ? " (disabled)" : ""}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <h3>Navigation safety check</h3>
-                    {observation.safeNavigationCandidate ? (
-                        <p>
-                            One enabled candidate:{" "}
-                            {observation.safeNavigationCandidate.text ||
-                                observation.safeNavigationCandidate.ariaLabel}
-                        </p>
-                    ) : (
-                        <p>
-                            {observation.currentItem?.completed
-                                ? "No unique enabled Next/Continue control found."
-                                : "Navigation is not marked safe until the current chapter is completed."}
-                        </p>
-                    )}
-                    {activity && (
+                <>
+                    <section className="automation-row" aria-label="Automatic navigation">
                         <div>
-                            <h3>Current activity: {activity.type}</h3>
-                            <p>Confidence: {Math.round(activity.confidence * 100)}%</p>
-                            <p>{activity.requiresStudent ? "Student attention required" : "No student action required"}</p>
-                            <ul>
-                                {activity.evidence.map((item, index) => (
-                                    <li key={`evidence-${index}`}>{item}</li>
-                                ))}
-                            </ul>
+                            <p className="row-label">Automatic navigation</p>
+                            <p className="row-value">{automationEnabled ? "On" : "Paused"}</p>
                         </div>
-                    )}
-                    {observation.safeNavigationCandidate && (
-                        <button type="button" onClick={navigateToNextItem}>
-                            Navigate to next item
+                        <button className="quiet-button" type="button" onClick={toggleAutomation}>
+                            {automationEnabled ? "Pause" : "Resume"}
                         </button>
+                    </section>
+
+                    {observation.currentItem && (
+                        <section className="chapter-section" aria-label="Current chapter status">
+                            <div className="chapter-summary">
+                                <p className="row-label">Current chapter</p>
+                                <span className={`completion-state ${observation.currentItem.completed ? "is-complete" : ""}`}>
+                                    {observation.currentItem.completed ? "Completed" : "In progress"}
+                                </span>
+                            </div>
+                            {observation.safeNavigationCandidate && (
+                                <button className="next-button" type="button" onClick={navigateToNextItem}>
+                                    Go to next item
+                                </button>
+                            )}
+                        </section>
                     )}
-                </section>
+
+                    <details className="page-details">
+                        <summary>Page details</summary>
+                        <div className="details-content">
+                            <section>
+                                <h2>Page inspection</h2>
+                                <p>Videos found: {observation.videos.length}</p>
+                                <h3>Current chapter completion</h3>
+                                {observation.currentItem ? (
+                                    <>
+                                        <p>{observation.currentItem.ariaLabel}</p>
+                                        <p>{observation.currentItem.completed
+                                            ? "Chapter marked completed"
+                                            : "Chapter not marked completed"}</p>
+                                    </>
+                                ) : <p>No current chapter item detected.</p>}
+
+                                <h3>Page headings</h3>
+                                {observation.headings.length === 0 ? (
+                                    <p>No visible headings detected.</p>
+                                ) : (
+                                    <ul>{observation.headings.map((heading, index) => (
+                                        <li key={`heading-${index}`}>{heading}</li>
+                                    ))}</ul>
+                                )}
+
+                                <h3>Visible controls</h3>
+                                {observation.buttons.length === 0 ? (
+                                    <p>No visible controls detected.</p>
+                                ) : (
+                                    <ul>{observation.buttons.map((button, index) => (
+                                        <li key={`${button.text}-${index}`}>
+                                            {button.text || button.ariaLabel || "Unlabeled control"}
+                                            {button.disabled ? " (disabled)" : ""}
+                                        </li>
+                                    ))}</ul>
+                                )}
+
+                                <h3>Possible Next/Continue controls</h3>
+                                {observation.navigationCandidates.length === 0 ? (
+                                    <p>No possible Next/Continue controls detected.</p>
+                                ) : (
+                                    <ul>{observation.navigationCandidates.map((button, index) => (
+                                        <li key={`navigation-${index}`}>
+                                            {button.text || button.ariaLabel || "Unlabeled control"}
+                                            {button.disabled ? " (disabled)" : ""}
+                                        </li>
+                                    ))}</ul>
+                                )}
+
+                                <h3>Navigation safety check</h3>
+                                {observation.safeNavigationCandidate ? (
+                                    <p>One enabled candidate: {observation.safeNavigationCandidate.text || observation.safeNavigationCandidate.ariaLabel}</p>
+                                ) : (
+                                    <p>{observation.currentItem?.completed
+                                        ? "No unique enabled Next/Continue control found."
+                                        : "Navigation is not marked safe until the current chapter is completed."}</p>
+                                )}
+
+                                {activity && (
+                                    <div>
+                                        <h3>Current activity: {activity.type}</h3>
+                                        <p>Confidence: {Math.round(activity.confidence * 100)}%</p>
+                                        <p>{activity.requiresStudent ? "Student attention required" : "No student action required"}</p>
+                                        <ul>{activity.evidence.map((item, index) => (
+                                            <li key={`evidence-${index}`}>{item}</li>
+                                        ))}</ul>
+                                    </div>
+                                )}
+                            </section>
+                        </div>
+                    </details>
+                </>
             )}
         </main>
     )
