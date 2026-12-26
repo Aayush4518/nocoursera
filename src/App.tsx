@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import ArrowFillButton from "./components/ArrowFillButton"
 
 type ButtonObservation = {
     text: string
@@ -154,11 +155,11 @@ export default function App() {
             },
         )
     }
-    function applyPlaybackRate() {
-        setStatus(`Setting playback speed to ${selectedRate}x...`)
+    function applyPlaybackRate(rate: number) {
+        setStatus(`Setting playback speed to ${rate}x...`)
 
         chrome.runtime.sendMessage(
-            { type: "SET_PLAYBACK_SPEED", rate: selectedRate },
+            { type: "SET_PLAYBACK_SPEED", rate },
             (response?: PlaybackResponse) => {
                 if (chrome.runtime.lastError) {
                     setStatus("Could not contact the video on this tab.")
@@ -170,9 +171,9 @@ export default function App() {
                     return
                 }
 
-                if (response.playbackRate !== selectedRate) {
+                if (response.playbackRate !== rate) {
                     setStatus(
-                        `Requested ${selectedRate}x; the player reports ${response.playbackRate}x after 500ms.`,
+                        `Requested ${rate}x; the player reports ${response.playbackRate}x after 500ms.`,
                     )
                     return
                 }
@@ -230,63 +231,85 @@ export default function App() {
                 <p>{status}</p>
             </div>
 
-            <section className="playback-section" aria-labelledby="playback-heading">
-                <div className="section-heading">
-                    <h2 id="playback-heading">Playback speed</h2>
-                    {videoAvailable && <span className="section-meta">Video ready</span>}
+            <section className="automation-row" aria-label="Automatic navigation">
+                <div>
+                    <p className="row-label">Automatic navigation</p>
+                    <p className="row-value">
+                        {!observation ? "Check tab to connect" : automationEnabled ? "On" : "Paused"}
+                    </p>
                 </div>
-                {videoAvailable ? (
-                    <div className="playback-controls">
-                        <label className="sr-only" htmlFor="playback-rate">Playback speed</label>
-                        <select
-                            id="playback-rate"
-                            value={selectedRate}
-                            onChange={(event) => setSelectedRate(Number(event.target.value))}
-                        >
-                            {playbackRates.map((rate) => (
-                                <option key={rate} value={rate}>{rate}x</option>
-                            ))}
-                        </select>
-                        <button className="primary-button" type="button" onClick={applyPlaybackRate}>
-                            Apply speed
-                        </button>
-                    </div>
-                ) : (
-                    <p className="supporting-copy">Check the active tab to show video controls.</p>
-                )}
+                <button className="quiet-button" type="button" onClick={toggleAutomation} disabled={!observation}>
+                    {automationEnabled ? "Pause" : "Resume"}
+                </button>
             </section>
 
-            {observation && (
-                <>
-                    <section className="automation-row" aria-label="Automatic navigation">
-                        <div>
-                            <p className="row-label">Automatic navigation</p>
-                            <p className="row-value">{automationEnabled ? "On" : "Paused"}</p>
-                        </div>
-                        <button className="quiet-button" type="button" onClick={toggleAutomation}>
-                            {automationEnabled ? "Pause" : "Resume"}
-                        </button>
-                    </section>
+            <section className="chapter-section" aria-label="Current chapter status">
+                <div className="chapter-summary">
+                    <p className="row-label">Current chapter</p>
+                    <span className={`completion-state ${observation?.currentItem?.completed ? "is-complete" : ""}`}>
+                        {!observation ? "Waiting" : observation.currentItem?.completed ? "Completed" : "In progress"}
+                    </span>
+                </div>
+                <ArrowFillButton
+                    className="next-button"
+                    type="button"
+                    onClick={navigateToNextItem}
+                    disabled={!observation?.safeNavigationCandidate}
+                    btnText="Go to next item"
+                />
+            </section>
 
-                    {observation.currentItem && (
-                        <section className="chapter-section" aria-label="Current chapter status">
-                            <div className="chapter-summary">
-                                <p className="row-label">Current chapter</p>
-                                <span className={`completion-state ${observation.currentItem.completed ? "is-complete" : ""}`}>
-                                    {observation.currentItem.completed ? "Completed" : "In progress"}
-                                </span>
+            <section className="inspection-summary" aria-label="Page activity and navigation safety">
+                <div className="inspection-row">
+                    <span>Navigation safety check</span>
+                    <strong>
+                        {!observation
+                            ? "Waiting"
+                            : observation.safeNavigationCandidate
+                                ? `Ready · ${observation.safeNavigationCandidate.text || observation.safeNavigationCandidate.ariaLabel || "Next item"}`
+                                : observation.currentItem?.completed
+                                    ? "No safe control"
+                                    : "Waiting for completion"}
+                    </strong>
+                </div>
+                <div className="inspection-row">
+                    <span>Activity confidence</span>
+                    <strong>{activity ? `${Math.round(activity.confidence * 100)}% · ${activity.type}` : "Unknown"}</strong>
+                </div>
+            </section>
+
+            <section className="playback-section" aria-label="Playback speed">
+                <div className="playback-slot">
+                    {videoAvailable ? (
+                        <div className="playback-controls">
+                            <div className="speed-control">
+                                <label className="sr-only" htmlFor="playback-rate">Playback speed</label>
+                                <select
+                                    id="playback-rate"
+                                    value={selectedRate}
+                                    onChange={(event) => {
+                                        const rate = Number(event.target.value)
+                                        setSelectedRate(rate)
+                                        applyPlaybackRate(rate)
+                                    }}
+                                >
+                                    {playbackRates.map((rate) => (
+                                        <option key={rate} value={rate}>{rate}x</option>
+                                    ))}
+                                </select>
+                                <span className="speed-caption" aria-hidden="true">Playback speed</span>
                             </div>
-                            {observation.safeNavigationCandidate && (
-                                <button className="next-button" type="button" onClick={navigateToNextItem}>
-                                    Go to next item
-                                </button>
-                            )}
-                        </section>
+                        </div>
+                    ) : (
+                        <p className="supporting-copy">Check the active tab to show video controls.</p>
                     )}
+                </div>
+            </section>
 
-                    <details className="page-details">
-                        <summary>Page details</summary>
-                        <div className="details-content">
+            <details className="page-details">
+                <summary>Page details</summary>
+                {observation ? (
+                    <div className="details-content">
                             <section>
                                 <h2>Page inspection</h2>
                                 <p>Videos found: {observation.videos.length}</p>
@@ -354,9 +377,10 @@ export default function App() {
                                 )}
                             </section>
                         </div>
-                    </details>
-                </>
-            )}
+                ) : (
+                    <p className="details-empty">Check the active tab to inspect page state and controls.</p>
+                )}
+            </details>
         </main>
     )
 }
