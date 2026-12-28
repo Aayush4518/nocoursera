@@ -71,7 +71,14 @@ export function classifyActivity(observation: PageObservation): ActivityClassifi
             evidence:["One audio element with a known duration was detected"]
         }
     }
-    
+    if(observation.answerInputs.length>0){
+        return {
+            type:"unknown",
+            confidence: 0.4,
+            requiresStudent: true,
+            evidence:[`Visible answer fields detected: ${observation.answerInputs.length}. Activity type is not verified`]
+        }
+    }
     return {
         type: "unknown",
         confidence: 0.25,

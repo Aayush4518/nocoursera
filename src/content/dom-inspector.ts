@@ -21,6 +21,12 @@ export type ButtonObservation = {
     disabled: boolean
 }
 
+export type AnswerInputObservation={
+    type: string
+    label: string
+    required: boolean
+}
+
 export type PageObservation = {
     url: string
     title: string
@@ -34,6 +40,7 @@ export type PageObservation = {
         ariaLabel: string
         completed: boolean
     } | null
+    answerInputs: AnswerInputObservation[]
 
 }
 
@@ -64,6 +71,27 @@ export function inspectPage(): PageObservation {
         paused: element.paused,
         readyState: element.readyState
     }))
+    const answerInputs = Array.from(
+    document.querySelectorAll<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >(
+        "input:not([type='button']):not([type='submit']):not([type='reset']):not([type='hidden']), textarea, select",
+    ),
+)
+    .filter(isVisible)
+    .map((element) => ({
+        type:
+            element instanceof HTMLInputElement
+                ? element.type
+                : element.tagName.toLowerCase(),
+        label:
+            element.labels?.[0]?.innerText.trim() ||
+            element.getAttribute("aria-label")?.trim() ||
+            element.getAttribute("placeholder")?.trim() ||
+            "",
+        required: element.required,
+    }))
+
     const headings = Array.from(
         document.querySelectorAll<HTMLElement>("h1, h2, h3"),
     )
@@ -125,6 +153,7 @@ export function inspectPage(): PageObservation {
         audio,
         safeNavigationCandidate,
         currentItem,
+        answerInputs
     }
 }
 
