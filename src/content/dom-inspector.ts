@@ -143,54 +143,98 @@ export function inspectPage(): PageObservation {
         )
     } : null
 
-    const questions = Array.from(
-        document.querySelectorAll<HTMLFieldSetElement>("fieldset"),
-    )
-        .filter(isVisible)
-        .flatMap((fieldset): QuestionObservation[] => {
-            const prompt = fieldset.querySelector("legend")?.innerText.trim()
-            if (!prompt) return []
+    const questionContainers = Array.from(
+        document.querySelectorAll<HTMLElement>(
+            'fieldset, [role="group"][aria-labelledby]',
+        ),
+    ).filter((container) => {
+        if (!isVisible(container)) return false
 
-            const radios = Array.from(
-                fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-            ).filter(isVisible)
+        // Keep one observation for the outer ARIA question group, not its nested groups.
+        if (container.matches('[role="group"]')) {
+            const hasQuestionControls = (element: HTMLElement) =>
+                element.querySelector(
+                    'input[type="radio"], input[type="checkbox"], textarea, input[type="text"]',
+                ) !== null
 
-            const checkboxes = Array.from(
-                fieldset.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
-            ).filter(isVisible)
-
-            const textField = Array.from(
-                fieldset.querySelectorAll<
-                    HTMLTextAreaElement | HTMLInputElement
-                >("textarea, input[type='text']"),
-            ).some(isVisible)
-
-            if (radios.length === 0 && checkboxes.length === 0 && !textField) {
-                return []
+            const ancestorGroup = container.parentElement?.closest<HTMLElement>(
+                '[role="group"][aria-labelledby]',
+            )
+            if (
+                container.querySelector("fieldset") ||
+                (ancestorGroup && hasQuestionControls(ancestorGroup))
+            ) {
+                return false
             }
+        }
 
-            const format: QuestionFormat =
-                radios.length > 0 && checkboxes.length > 0
-                    ? "unknown"
-                    : radios.length > 0
-                        ? "single-choice"
-                        : checkboxes.length > 0
-                            ? "multi-select"
-                            : "descriptive"
+        return true
+    })
 
+    const questions = questionContainers.flatMap((container): QuestionObservation[] => {
+        const radios = Array.from(
+            container.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+        ).filter(
+            (input) =>
+                isVisible(input) ||
+                Array.from(input.labels ?? []).some((label) => isVisible(label)),
+        )
 
+        const checkboxes = Array.from(
+            container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+        ).filter(
+            (input) =>
+                isVisible(input) ||
+                Array.from(input.labels ?? []).some((label) => isVisible(label)),
+        )
 
-            const choices = [...radios, ...checkboxes]
-                .map(
-                    (input) =>
-                        input.labels?.[0]?.innerText.trim() ||
-                        input.getAttribute("aria-label")?.trim() ||
-                        "",
-                )
-                .filter(Boolean)
+        const textField = Array.from(
+            container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+                "textarea, input[type='text']",
+            ),
+        ).some(isVisible)
 
-            return [{ prompt, format, choices }]
-        })
+        if (radios.length === 0 && checkboxes.length === 0 && !textField) {
+            return []
+        }
+
+        const radioGroup = container.querySelector<HTMLElement>(
+            '[role="radiogroup"][aria-labelledby]',
+        )
+        const labelSource = radioGroup ?? container
+        const promptFromLabel = labelSource
+            .getAttribute("aria-labelledby")
+            ?.split(/\s+/)
+            .map((id) => document.getElementById(id)?.innerText.trim() ?? "")
+            .filter(Boolean)
+            .join(" ")
+
+        const prompt =
+            container.querySelector("legend")?.innerText.trim() ||
+            promptFromLabel ||
+            ""
+        if (!prompt) return []
+
+        const format: QuestionFormat =
+            radios.length > 0 && checkboxes.length > 0
+                ? "unknown"
+                : radios.length > 0
+                    ? "single-choice"
+                    : checkboxes.length > 0
+                        ? "multi-select"
+                        : "descriptive"
+
+        const choices = [...radios, ...checkboxes]
+            .map(
+                (input) =>
+                    input.labels?.[0]?.innerText.trim() ||
+                    input.getAttribute("aria-label")?.trim() ||
+                    "",
+            )
+            .filter(Boolean)
+
+        return [{ prompt, format, choices }]
+    })
 
 
     const headings = Array.from(
