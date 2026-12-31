@@ -29,6 +29,12 @@ type PageObservation = {
         latestCoachMessage: string | null
         composerAvailable: boolean
     } | null
+
+    questions:{
+        prompt: string
+        format: "single-choice" | "multi-select" | "descriptive" | "unknown"
+        choices: string[]
+    }[]
 }
 
 type PageState = {

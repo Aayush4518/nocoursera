@@ -34,7 +34,7 @@ export type RolePlayObservation = {
 
 export type QuestionFormat = 
     | "single-choice"
-    | "multi-check"
+    | "multi-select"
     | "descriptive"
     | "unknown"
 
@@ -59,6 +59,7 @@ export type PageObservation = {
     } | null
     answerInputs: AnswerInputObservation[]
     rolePlay: RolePlayObservation | null
+    questions: QuestionObservation[]
 
 }
 
@@ -142,6 +143,51 @@ export function inspectPage(): PageObservation {
         )
     }: null
 
+    const questions = Array.from(
+    document.querySelectorAll<HTMLFieldSetElement>("fieldset"),
+)
+    .filter(isVisible)
+    .flatMap((fieldset): QuestionObservation[] => {
+        const prompt = fieldset.querySelector("legend")?.innerText.trim()
+        if (!prompt) return []
+
+        const radios = Array.from(
+            fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+        ).filter(isVisible)
+
+        const checkboxes = Array.from(
+            fieldset.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+        ).filter(isVisible)
+
+        const textField = fieldset.querySelector<
+            HTMLTextAreaElement | HTMLInputElement
+        >("textarea, input[type='text']")
+
+        if (radios.length === 0 && checkboxes.length === 0 && !textField) {
+            return []
+        }
+
+        const format: QuestionFormat =
+            radios.length > 0 && checkboxes.length > 0
+                ? "unknown"
+                : radios.length > 0
+                    ? "single-choice"
+                    : checkboxes.length > 0
+                        ? "multi-select"
+                        : "descriptive"
+
+        const choices = [...radios, ...checkboxes]
+            .map(
+                (input) =>
+                    input.labels?.[0]?.innerText.trim() ||
+                    input.getAttribute("aria-label")?.trim() ||
+                    "",
+            )
+            .filter(Boolean)
+
+        return [{ prompt, format, choices }]
+    })
+
     const headings = Array.from(
         document.querySelectorAll<HTMLElement>("h1, h2, h3"),
     )
@@ -204,7 +250,8 @@ export function inspectPage(): PageObservation {
         safeNavigationCandidate,
         currentItem,
         answerInputs,
-        rolePlay
+        rolePlay,
+        questions:[]
     }
 }
 
