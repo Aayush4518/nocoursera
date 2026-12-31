@@ -24,8 +24,8 @@ type PageObservation = {
         label: string
         required: boolean
     }[]
-    
-    rolePlay:{
+
+    rolePlay: {
         latestCoachMessage: string | null
         composerAvailable: boolean
     } | null
@@ -344,6 +344,21 @@ export default function App() {
                                         </li>
                                     ))}
                                 </ul>
+                            )}
+                            <h3>Coursera role-play</h3>
+                            {observation.rolePlay ? (
+                                <>
+                                    <p>
+                                        Chat composer:{" "}
+                                        {observation.rolePlay.composerAvailable ? "Available" : "Unavailable"}
+                                    </p>
+                                    <p>
+                                        Latest coach message:{" "}
+                                        {observation.rolePlay.latestCoachMessage || "None detected"}
+                                    </p>
+                                </>
+                            ) : (
+                                <p>No role-play session detected.</p>
                             )}
 
                             <h3>Page headings</h3>

@@ -32,6 +32,18 @@ export type RolePlayObservation = {
     composerAvailable: boolean
 }
 
+export type QuestionFormat = 
+    | "single-choice"
+    | "multi-check"
+    | "descriptive"
+    | "unknown"
+
+export type QuestionObservation={
+    prompt: string
+    format: QuestionFormat
+    choices: string[]
+}
+
 export type PageObservation = {
     url: string
     title: string
