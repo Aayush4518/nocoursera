@@ -32,13 +32,13 @@ export type RolePlayObservation = {
     composerAvailable: boolean
 }
 
-export type QuestionFormat = 
+export type QuestionFormat =
     | "single-choice"
     | "multi-select"
     | "descriptive"
     | "unknown"
 
-export type QuestionObservation={
+export type QuestionObservation = {
     prompt: string
     format: QuestionFormat
     choices: string[]
@@ -128,65 +128,70 @@ export function inspectPage(): PageObservation {
         )
         : []
 
-    const latestCoachMessage = coachMessages[coachMessages.length -1]?.innerText.trim()?? null
-    const composer= rolePlaySession?.querySelector<HTMLTextAreaElement>(
+    const latestCoachMessage = coachMessages[coachMessages.length - 1]?.innerText.trim() ?? null
+    const composer = rolePlaySession?.querySelector<HTMLTextAreaElement>(
         `[data-testid="coach-rich-input-field-content"] textarea[aria-label^="Message "]`
     )
 
-    const rolePlay= rolePlaySession?{
+    const rolePlay = rolePlaySession ? {
         latestCoachMessage,
         composerAvailable: Boolean(
-            composer && 
+            composer &&
             isVisible(composer) &&
             !composer.disabled &&
             !composer.readOnly
         )
-    }: null
+    } : null
 
     const questions = Array.from(
-    document.querySelectorAll<HTMLFieldSetElement>("fieldset"),
-)
-    .filter(isVisible)
-    .flatMap((fieldset): QuestionObservation[] => {
-        const prompt = fieldset.querySelector("legend")?.innerText.trim()
-        if (!prompt) return []
+        document.querySelectorAll<HTMLFieldSetElement>("fieldset"),
+    )
+        .filter(isVisible)
+        .flatMap((fieldset): QuestionObservation[] => {
+            const prompt = fieldset.querySelector("legend")?.innerText.trim()
+            if (!prompt) return []
 
-        const radios = Array.from(
-            fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-        ).filter(isVisible)
+            const radios = Array.from(
+                fieldset.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+            ).filter(isVisible)
 
-        const checkboxes = Array.from(
-            fieldset.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
-        ).filter(isVisible)
+            const checkboxes = Array.from(
+                fieldset.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+            ).filter(isVisible)
 
-        const textField = fieldset.querySelector<
-            HTMLTextAreaElement | HTMLInputElement
-        >("textarea, input[type='text']")
+            const textField = Array.from(
+                fieldset.querySelectorAll<
+                    HTMLTextAreaElement | HTMLInputElement
+                >("textarea, input[type='text']"),
+            ).some(isVisible)
 
-        if (radios.length === 0 && checkboxes.length === 0 && !textField) {
-            return []
-        }
+            if (radios.length === 0 && checkboxes.length === 0 && !textField) {
+                return []
+            }
 
-        const format: QuestionFormat =
-            radios.length > 0 && checkboxes.length > 0
-                ? "unknown"
-                : radios.length > 0
-                    ? "single-choice"
-                    : checkboxes.length > 0
-                        ? "multi-select"
-                        : "descriptive"
+            const format: QuestionFormat =
+                radios.length > 0 && checkboxes.length > 0
+                    ? "unknown"
+                    : radios.length > 0
+                        ? "single-choice"
+                        : checkboxes.length > 0
+                            ? "multi-select"
+                            : "descriptive"
 
-        const choices = [...radios, ...checkboxes]
-            .map(
-                (input) =>
-                    input.labels?.[0]?.innerText.trim() ||
-                    input.getAttribute("aria-label")?.trim() ||
-                    "",
-            )
-            .filter(Boolean)
 
-        return [{ prompt, format, choices }]
-    })
+
+            const choices = [...radios, ...checkboxes]
+                .map(
+                    (input) =>
+                        input.labels?.[0]?.innerText.trim() ||
+                        input.getAttribute("aria-label")?.trim() ||
+                        "",
+                )
+                .filter(Boolean)
+
+            return [{ prompt, format, choices }]
+        })
+
 
     const headings = Array.from(
         document.querySelectorAll<HTMLElement>("h1, h2, h3"),
@@ -251,7 +256,7 @@ export function inspectPage(): PageObservation {
         currentItem,
         answerInputs,
         rolePlay,
-        questions:[]
+        questions
     }
 }
 

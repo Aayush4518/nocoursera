@@ -30,7 +30,7 @@ type PageObservation = {
         composerAvailable: boolean
     } | null
 
-    questions:{
+    questions: {
         prompt: string
         format: "single-choice" | "multi-select" | "descriptive" | "unknown"
         choices: string[]
@@ -365,6 +365,29 @@ export default function App() {
                                 </>
                             ) : (
                                 <p>No role-play session detected.</p>
+                            )}
+
+                            <h3>Detected questions</h3>
+                            {observation.questions.length === 0 ? (
+                                <p>No semantic question groups detected.</p>
+                            ) : (
+                                <ol>
+                                    {observation.questions.map((question, index) => (
+                                        <li key={`question-${index}`}>
+                                            <p>{question.prompt}</p>
+                                            <p>Format: {question.format}</p>
+                                            {question.choices.length > 0 && (
+                                                <ul>
+                                                    {question.choices.map((choice, choiceIndex) => (
+                                                        <li key={`choice-${index}-${choiceIndex}`}>
+                                                            {choice}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ol>
                             )}
 
                             <h3>Page headings</h3>
