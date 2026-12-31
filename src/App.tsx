@@ -24,6 +24,11 @@ type PageObservation = {
         label: string
         required: boolean
     }[]
+    
+    rolePlay:{
+        latestCoachMessage: string | null
+        composerAvailable: boolean
+    } | null
 }
 
 type PageState = {

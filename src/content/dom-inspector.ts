@@ -21,10 +21,15 @@ export type ButtonObservation = {
     disabled: boolean
 }
 
-export type AnswerInputObservation={
+export type AnswerInputObservation = {
     type: string
     label: string
     required: boolean
+}
+
+export type RolePlayObservation = {
+    latestCoachMessage: string | null
+    composerAvailable: boolean
 }
 
 export type PageObservation = {
@@ -35,14 +40,16 @@ export type PageObservation = {
     navigationCandidates: ButtonObservation[]
     headings: string[]
     audio: AudioObservation[]
-    safeNavigationCandidate: ButtonObservation|null
+    safeNavigationCandidate: ButtonObservation | null
     currentItem: {
         ariaLabel: string
         completed: boolean
     } | null
     answerInputs: AnswerInputObservation[]
+    rolePlay: RolePlayObservation | null
 
 }
+
 
 function isVisible(element: HTMLElement): boolean {
     const style = window.getComputedStyle(element)
@@ -72,25 +79,56 @@ export function inspectPage(): PageObservation {
         readyState: element.readyState
     }))
     const answerInputs = Array.from(
-    document.querySelectorAll<
-        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >(
-        "input:not([type='button']):not([type='submit']):not([type='reset']):not([type='hidden']), textarea, select",
-    ),
-)
-    .filter(isVisible)
-    .map((element) => ({
-        type:
-            element instanceof HTMLInputElement
-                ? element.type
-                : element.tagName.toLowerCase(),
-        label:
-            element.labels?.[0]?.innerText.trim() ||
-            element.getAttribute("aria-label")?.trim() ||
-            element.getAttribute("placeholder")?.trim() ||
-            "",
-        required: element.required,
-    }))
+        document.querySelectorAll<
+            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >(
+            "input:not([type='button']):not([type='submit']):not([type='reset']):not([type='hidden']), textarea, select",
+        ),
+    )
+        .filter(
+            (element) =>
+                isVisible(element) &&
+                !element.closest('[data-testid="role-play-simulation-session"]'),
+        )
+        .map((element) => ({
+            type:
+                element instanceof HTMLInputElement
+                    ? element.type
+                    : element.tagName.toLowerCase(),
+            label:
+                element.labels?.[0]?.innerText.trim() ||
+                element.getAttribute("aria-label")?.trim() ||
+                element.getAttribute("placeholder")?.trim() ||
+                "",
+            required: element.required,
+        }))
+
+    const rolePlaySession = document.querySelector<HTMLElement>(
+        '[data-testid="role-play-simulation-session"]',
+    )
+
+    const coachMessages = rolePlaySession
+        ? Array.from(
+            rolePlaySession.querySelectorAll<HTMLElement>(
+                '[data-testid="coach-message-markdown"]',
+            ),
+        )
+        : []
+
+    const latestCoachMessage = coachMessages[coachMessages.length -1]?.innerText.trim()?? null
+    const composer= rolePlaySession?.querySelector<HTMLTextAreaElement>(
+        `[data-testid="coach-rich-input-field-content"] textarea[aria-label^="Message "]`
+    )
+
+    const rolePlay= rolePlaySession?{
+        latestCoachMessage,
+        composerAvailable: Boolean(
+            composer && 
+            isVisible(composer) &&
+            !composer.disabled &&
+            !composer.readOnly
+        )
+    }: null
 
     const headings = Array.from(
         document.querySelectorAll<HTMLElement>("h1, h2, h3"),
@@ -124,7 +162,7 @@ export function inspectPage(): PageObservation {
         ),
     )
 
-    const enabledNavigationCandidates = navigationCandidates.filter((button)=> !button.disabled)
+    const enabledNavigationCandidates = navigationCandidates.filter((button) => !button.disabled)
     const currentItemLabel = document
         .querySelector<HTMLAnchorElement>(
             '[data-current-item="true"] a[aria-label]',
@@ -153,7 +191,8 @@ export function inspectPage(): PageObservation {
         audio,
         safeNavigationCandidate,
         currentItem,
-        answerInputs
+        answerInputs,
+        rolePlay
     }
 }
 
