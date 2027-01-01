@@ -122,7 +122,7 @@ export default function App() {
                 setAiConfigured(configured)
                 setAiSettingsStatus(
                     configured
-                        ? "Groq is connected."
+                        ? "Groq key is saved."
                         : "Add a Groq API key to enable AI suggestions.")
             }
         )
