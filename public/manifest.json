@@ -3,7 +3,8 @@
   "name": "nocoursera",
   "version": "0.1.0",
   "description": "A local companion for navigating Coursera coursework.",
-  "permissions": ["sidePanel"],
+  "permissions":["sidePanel", "storage"],
+  "host_permissions": ["https://api.groq.com/*"] ,
   "background": {
     "service_worker": "background.js"
   },
@@ -23,4 +24,5 @@
     "run_at": "document_idle"
   }
 ]
+  
 }

@@ -62,6 +62,13 @@ type ActivityClassification = {
     evidence: string[]
 }
 
+type AISettingsResponse={
+    ok: boolean
+    configured?: boolean
+    reason?: string
+
+}
+
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
 function getStatusTone(status: string, hasObservation: boolean) {
@@ -94,6 +101,32 @@ export default function App() {
     const [observation, setObservation] = useState<PageObservation | null>(null)
     const [activity, setActivity] = useState<ActivityClassification | null>(null)
     const [automationEnabled, setAutomationEnabled] = useState(true)
+    const [aiConfigured, setAiConfigured] = useState<boolean|null>(null)
+    const [apiKeyInput, setApiKeyInput] = useState("")
+    const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
+    const [aiSettingsBusy, setAiSettingsBusy]= useState(false)
+
+
+    useEffect(()=>{
+        chrome.runtime.sendMessage(
+            {type: "GET_AI_SETTINGS"},
+            (response?: AISettingsResponse)=>{
+                if(chrome.runtime.lastError|| !response?.ok){
+                    setAiConfigured(false)
+                    setAiSettingsStatus("Could not read AI settings.")
+                    return
+                }
+                const configured = Boolean(response.configured)
+                setAiConfigured(configured)
+                setAiSettingsStatus(
+                configured
+                    ? "Groq is connected."
+                    : "Add a Groq API key to enable AI suggestions.")
+            }
+        )
+    },[])
+
+
     useEffect(() => {
         function handlePageObservation(message: {
             type?: string
