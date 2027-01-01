@@ -308,6 +308,38 @@ export default function App() {
         )
     }
 
+    function testAIConnection() {
+        setAiSettingsBusy(true)
+        setAiSettingsStatus("Testing Groq connection...")
+
+        chrome.runtime.sendMessage(
+            { type: "TEST_AI_CONNECTION" },
+            (response?: AISettingsResponse) => {
+                setAiSettingsBusy(false)
+                if (chrome.runtime.lastError) {
+                    setAiSettingsStatus("Could not contact the extension background")
+                    return
+                }
+                if (response?.ok) {
+                    setAiSettingsStatus("Groq connection verified successfully")
+                    return
+                }
+
+                const reason = response?.reason ?? "UNKNOWN_ERROR"
+
+                if (reason === "KEY_REJECTED") {
+                    setAiSettingsStatus("Groq rejected this API key")
+                } else if (reason === "GROQ_UNREACHABLE") {
+                    setAiSettingsStatus("Could not reach Groq. Check your connection")
+                } else if (reason === "NO_API_KEY") {
+                    setAiSettingsStatus("Save a Groq API key first")
+                } else {
+                    setAiSettingsStatus(`Groq connection failed: ${reason}`)
+                }
+            }
+        )
+    }
+
 
     const statusTone = getStatusTone(status, Boolean(observation))
 
@@ -413,7 +445,18 @@ export default function App() {
                         </p>
                     </div>
 
-                    {aiConfigured && (
+                </div>
+
+                {aiConfigured && (
+                    <div className="ai-setup-actions">
+                        <button
+                            className="quiet-button"
+                            type="button"
+                            onClick={testAIConnection}
+                            disabled={aiSettingsBusy}
+                        >
+                            Test connection
+                        </button>
                         <button
                             className="quiet-button"
                             type="button"
@@ -421,31 +464,6 @@ export default function App() {
                             disabled={aiSettingsBusy}
                         >
                             Disconnect
-                        </button>
-                    )}
-                </div>
-
-                {aiConfigured === false && (
-                    <div className="ai-key-form">
-                        <label htmlFor="groq-api-key">Groq API key</label>
-                        <input
-                            id="groq-api-key"
-                            type="password"
-                            value={apiKeyInput}
-                            onChange={(event) => setApiKeyInput(event.target.value)}
-                            placeholder="Paste your Groq API key"
-                            autoComplete="off"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            disabled={aiSettingsBusy}
-                        />
-                        <button
-                            className="quiet-button"
-                            type="button"
-                            onClick={saveAIKey}
-                            disabled={aiSettingsBusy || !apiKeyInput.trim()}
-                        >
-                            {aiSettingsBusy ? "Saving..." : "Save key"}
                         </button>
                     </div>
                 )}

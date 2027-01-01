@@ -525,6 +525,16 @@ select:focus-visible,
   justify-content: space-between;
   gap: 8px;
 }
+.ai-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-setup-actions .quiet-button:first-child {
+  width: auto;
+  padding-inline: 12px;
+}
 
 .ai-key-form {
   display: grid;
