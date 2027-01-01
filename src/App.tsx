@@ -269,17 +269,17 @@ export default function App() {
 
     function saveAIKey() {
         const apiKey = apiKeyInput.trim()
-        if(!apiKey){
+        if (!apiKey) {
             setAiSettingsStatus("Enter your Groq API key first")
             return
         }
 
         setAiSettingsBusy(true)
         chrome.runtime.sendMessage(
-            {type: "SAVE_AI_SETTINGS", apiKey},
-            (response?: AISettingsResponse)=>{
+            { type: "SAVE_AI_SETTINGS", apiKey },
+            (response?: AISettingsResponse) => {
                 setAiSettingsBusy(false)
-                if(chrome.runtime.lastError || !response?.ok){
+                if (chrome.runtime.lastError || !response?.ok) {
                     setAiSettingsStatus("Could not save the Groq API key")
                     return
                 }
@@ -290,13 +290,13 @@ export default function App() {
         )
     }
 
-    function disconnectAI(){
+    function disconnectAI() {
         setAiSettingsBusy(true)
         chrome.runtime.sendMessage(
-            {type: "DISCONNECT_AI"},
-            (response?: AISettingsResponse)=>{
+            { type: "DISCONNECT_AI" },
+            (response?: AISettingsResponse) => {
                 setAiSettingsBusy(false)
-                if(chrome.runtime.lastError || !response?.ok){
+                if (chrome.runtime.lastError || !response?.ok) {
                     setAiSettingsStatus("Could not delete the Groq API key.")
                     return
 
@@ -398,6 +398,65 @@ export default function App() {
                         <p className="supporting-copy">Check the active tab to show video controls.</p>
                     )}
                 </div>
+            </section>
+
+            <section className="ai-setup" aria-label="AI settings">
+                <div className="ai-setup-heading">
+                    <div>
+                        <p className="row-label">AI question helper</p>
+                        <p className="row-value">
+                            {aiConfigured === null
+                                ? "Checking settings..."
+                                : aiConfigured
+                                    ? "Groq key is saved"
+                                    : "Set up Groq for question suggestions"}
+                        </p>
+                    </div>
+
+                    {aiConfigured && (
+                        <button
+                            className="quiet-button"
+                            type="button"
+                            onClick={disconnectAI}
+                            disabled={aiSettingsBusy}
+                        >
+                            Disconnect
+                        </button>
+                    )}
+                </div>
+
+                {aiConfigured === false && (
+                    <div className="ai-key-form">
+                        <label htmlFor="groq-api-key">Groq API key</label>
+                        <input
+                            id="groq-api-key"
+                            type="password"
+                            value={apiKeyInput}
+                            onChange={(event) => setApiKeyInput(event.target.value)}
+                            placeholder="Paste your Groq API key"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            disabled={aiSettingsBusy}
+                        />
+                        <button
+                            className="quiet-button"
+                            type="button"
+                            onClick={saveAIKey}
+                            disabled={aiSettingsBusy || !apiKeyInput.trim()}
+                        >
+                            {aiSettingsBusy ? "Saving..." : "Save key"}
+                        </button>
+                    </div>
+                )}
+
+                <p className="ai-settings-status" role="status">
+                    {aiSettingsStatus}
+                </p>
+                <p className="ai-privacy-note">
+                    Your key stays in this browser’s extension storage. Question text and
+                    choices will be sent to Groq only when you request a suggestion.
+                </p>
             </section>
 
             <details className="page-details">
