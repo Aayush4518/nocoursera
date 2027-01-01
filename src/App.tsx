@@ -62,7 +62,7 @@ type ActivityClassification = {
     evidence: string[]
 }
 
-type AISettingsResponse={
+type AISettingsResponse = {
     ok: boolean
     configured?: boolean
     reason?: string
@@ -70,6 +70,8 @@ type AISettingsResponse={
 }
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
+
 
 function getStatusTone(status: string, hasObservation: boolean) {
     if (/checking|setting/i.test(status)) return "busy"
@@ -101,17 +103,17 @@ export default function App() {
     const [observation, setObservation] = useState<PageObservation | null>(null)
     const [activity, setActivity] = useState<ActivityClassification | null>(null)
     const [automationEnabled, setAutomationEnabled] = useState(true)
-    const [aiConfigured, setAiConfigured] = useState<boolean|null>(null)
+    const [aiConfigured, setAiConfigured] = useState<boolean | null>(null)
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
-    const [aiSettingsBusy, setAiSettingsBusy]= useState(false)
+    const [aiSettingsBusy, setAiSettingsBusy] = useState(false)
 
 
-    useEffect(()=>{
+    useEffect(() => {
         chrome.runtime.sendMessage(
-            {type: "GET_AI_SETTINGS"},
-            (response?: AISettingsResponse)=>{
-                if(chrome.runtime.lastError|| !response?.ok){
+            { type: "GET_AI_SETTINGS" },
+            (response?: AISettingsResponse) => {
+                if (chrome.runtime.lastError || !response?.ok) {
                     setAiConfigured(false)
                     setAiSettingsStatus("Could not read AI settings.")
                     return
@@ -119,12 +121,12 @@ export default function App() {
                 const configured = Boolean(response.configured)
                 setAiConfigured(configured)
                 setAiSettingsStatus(
-                configured
-                    ? "Groq is connected."
-                    : "Add a Groq API key to enable AI suggestions.")
+                    configured
+                        ? "Groq is connected."
+                        : "Add a Groq API key to enable AI suggestions.")
             }
         )
-    },[])
+    }, [])
 
 
     useEffect(() => {
@@ -264,6 +266,49 @@ export default function App() {
             }
         )
     }
+
+    function saveAIKey() {
+        const apiKey = apiKeyInput.trim()
+        if(!apiKey){
+            setAiSettingsStatus("Enter your Groq API key first")
+            return
+        }
+
+        setAiSettingsBusy(true)
+        chrome.runtime.sendMessage(
+            {type: "SAVE_AI_SETTINGS", apiKey},
+            (response?: AISettingsResponse)=>{
+                setAiSettingsBusy(false)
+                if(chrome.runtime.lastError || !response?.ok){
+                    setAiSettingsStatus("Could not save the Groq API key")
+                    return
+                }
+                setApiKeyInput("")
+                setAiConfigured(true)
+                setAiSettingsStatus("Groq API Key saved successfully")
+            }
+        )
+    }
+
+    function disconnectAI(){
+        setAiSettingsBusy(true)
+        chrome.runtime.sendMessage(
+            {type: "DISCONNECT_AI"},
+            (response?: AISettingsResponse)=>{
+                setAiSettingsBusy(false)
+                if(chrome.runtime.lastError || !response?.ok){
+                    setAiSettingsStatus("Could not delete the Groq API key.")
+                    return
+
+                }
+                setApiKeyInput("")
+                setAiConfigured(false)
+                setAiSettingsStatus("Groq API key disconnected successfully. The saved key was removed.")
+            }
+        )
+    }
+
+
     const statusTone = getStatusTone(status, Boolean(observation))
 
     return (
