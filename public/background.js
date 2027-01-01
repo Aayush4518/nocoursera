@@ -30,7 +30,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const settingsMessages = [
     "GET_AI_SETTINGS",
     "SAVE_AI_SETTINGS",
-    "DISCONNECT_AI"
+    "DISCONNECT_AI",
+    "TEST_AI_CONNECTION"
   ]
   if (!settingsMessages.includes(message?.type)) {
     return
@@ -50,6 +51,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "DISCONNECT_AI") {
       await deleteGroqKey()
       sendResponse({ ok: true, configured: false })
+      return
+    }
+
+    if(message.type === "TEST_AI_CONNECTION"){
+      const config = await readGroqConfig()
+      if(!config){
+        sendResponse({ok: false, reason: "NO_API_KEY"})
+        return
+      }
+      try{
+        const response = await fetch("https://api.groq.com/openai/v1/models", {
+          headers:{
+            Authorization: `Bearer ${config.apiKey}`
+          }
+        })
+        if(!response.ok){
+          sendResponse({ok: false, reason: response.status===401 || response.status=== 403? "KEY_REJECTED":`GROQ_HTTP_${response.status}`})
+          return
+        }
+        sendResponse({ok: true})
+      }catch{
+        sendResponse({ok: false, reason: "GROQ_UNREACHABLE"})
+      }
       return
     }
 
