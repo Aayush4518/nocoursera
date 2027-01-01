@@ -468,6 +468,31 @@ export default function App() {
                     </div>
                 )}
 
+                {aiConfigured === false && (
+                    <div className="ai-key-form">
+                        <label htmlFor="groq-api-key">Groq API key</label>
+                        <input
+                            id="groq-api-key"
+                            type="password"
+                            value={apiKeyInput}
+                            onChange={(event) => setApiKeyInput(event.target.value)}
+                            placeholder="Paste your Groq API key"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            disabled={aiSettingsBusy}
+                        />
+                        <button
+                            className="quiet-button"
+                            type="button"
+                            onClick={saveAIKey}
+                            disabled={aiSettingsBusy || !apiKeyInput.trim()}
+                        >
+                            {aiSettingsBusy ? "Saving..." : "Save key"}
+                        </button>
+                    </div>
+                )}
+
                 <p className="ai-settings-status" role="status">
                     {aiSettingsStatus}
                 </p>
