@@ -440,8 +440,8 @@ export default function App() {
                             {aiConfigured === null
                                 ? "Checking settings..."
                                 : aiConfigured
-                                    ? "Groq key is saved"
-                                    : "Set up Groq for question suggestions"}
+                                    ? "Key secured. Let's cook"
+                                    : "Groq's waiting for its key"}
                         </p>
                     </div>
 
