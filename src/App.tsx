@@ -262,7 +262,7 @@ export default function App() {
                     return
                 }
                 setAutomationEnabled(response.enabled)
-                setStatus(response.enabled ? "Automatic navigation resumed" : "Automatic navigation paused")
+                setStatus(response.enabled ? "Relax, Autopilot's got it" : "Autopilot's off. You've got this")
             }
         )
     }
@@ -297,13 +297,13 @@ export default function App() {
             (response?: AISettingsResponse) => {
                 setAiSettingsBusy(false)
                 if (chrome.runtime.lastError || !response?.ok) {
-                    setAiSettingsStatus("Could not delete the Groq API key.")
+                    setAiSettingsStatus("We tried breaking up. Groq disagreed.")        //couldnt delete key
                     return
 
                 }
                 setApiKeyInput("")
                 setAiConfigured(false)
-                setAiSettingsStatus("Groq API key disconnected successfully. The saved key was removed.")
+                setAiSettingsStatus("Breakup successful. Key removed")                  //key deleted
             }
         )
     }
@@ -317,24 +317,24 @@ export default function App() {
             (response?: AISettingsResponse) => {
                 setAiSettingsBusy(false)
                 if (chrome.runtime.lastError) {
-                    setAiSettingsStatus("Could not contact the extension background")
+                    setAiSettingsStatus("Background worker has left the chat")          //couldnt connect to background worker
                     return
                 }
                 if (response?.ok) {
-                    setAiSettingsStatus("Groq connection verified successfully")
+                    setAiSettingsStatus("We're so back")
                     return
                 }
 
                 const reason = response?.reason ?? "UNKNOWN_ERROR"
 
                 if (reason === "KEY_REJECTED") {
-                    setAiSettingsStatus("Groq rejected this API key")
+                    setAiSettingsStatus("Groq said nope, Check the key")                    //key rejected by groq
                 } else if (reason === "GROQ_UNREACHABLE") {
-                    setAiSettingsStatus("Could not reach Groq. Check your connection")
+                    setAiSettingsStatus("Groq's not picking up. Check your connection")     //groq unreachable
                 } else if (reason === "NO_API_KEY") {
-                    setAiSettingsStatus("Save a Groq API key first")
+                    setAiSettingsStatus("No key, No party. Save a key first")               //key didn't save
                 } else {
-                    setAiSettingsStatus(`Groq connection failed: ${reason}`)
+                    setAiSettingsStatus(`Groq ghosted us: ${reason}`)                       //connection failed
                 }
             }
         )
