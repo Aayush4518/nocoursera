@@ -62,17 +62,17 @@ type ActivityClassification = {
     evidence: string[]
 }
 
+type AISuggestionResponse={
+    ok: boolean
+    reason?: string
+    suggestions?: string
+}
+
 type AISettingsResponse = {
     ok: boolean
     configured?: boolean
     reason?: string
 
-}
-
-type AISuggestionResponse={
-    ok: boolean
-    reason?: string
-    suggestions?: string
 }
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
@@ -113,9 +113,11 @@ export default function App() {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
     const [aiSettingsBusy, setAiSettingsBusy] = useState(false)
-    const [questionSuggestions, setQuestionSuggestions] = useState<Record<number, string>>({})
-    const [questionStatuses, setQuestionStatuses] = useState<Record<number, string>>({})
-    const [questionBusy, setQuestionBusy] = useState<Record<number, boolean>>({})
+    const [answerSuggestions, setAnswerSuggestions] = useState<{prompt: string; suggestions:string}[]>([])
+    const [answerStatus, setAnswerStatus] = useState("")
+    const [answerBusy, setAnswerBusy] = useState(false)
+
+
 
 
     useEffect(() => {
@@ -349,7 +351,6 @@ export default function App() {
         )
     }
 
-
     const statusTone = getStatusTone(status, Boolean(observation))
 
     return (
@@ -509,6 +510,17 @@ export default function App() {
                     Your key stays in this browser’s extension storage. Question text and
                     choices will be sent to Groq only when you request a suggestion.
                 </p>
+            </section>
+
+            <section className="question-summary" aria-label="Detected questions">
+                <p>Questions detected: {observation?.questions.length ?? 0}</p>
+                <button
+                    className="quiet-button answer-all-button"
+                    type="button"
+                    disabled={!observation || observation.questions.length === 0}
+                >
+                    Answer 'em all
+                </button>
             </section>
 
             <details className="page-details">

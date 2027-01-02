@@ -292,8 +292,27 @@ select:focus-visible,
 
 .automation-row,
 .chapter-section,
+.question-summary,
 .page-details {
   border-top: 1px solid rgba(229, 242, 224, 0.25);
+}
+
+.question-summary {
+  display: grid;
+  min-height: 82px;
+  align-content: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.question-summary p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.answer-all-button {
+  width: 100%;
 }
 
 .automation-row {
