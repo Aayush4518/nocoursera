@@ -69,6 +69,12 @@ type AISettingsResponse = {
 
 }
 
+type AISuggestionResponse={
+    ok: boolean
+    reason?: string
+    suggestions?: string
+}
+
 const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
 
@@ -107,6 +113,9 @@ export default function App() {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
     const [aiSettingsBusy, setAiSettingsBusy] = useState(false)
+    const [questionSuggestions, setQuestionSuggestions] = useState<Record<number, string>>({})
+    const [questionStatuses, setQuestionStatuses] = useState<Record<number, string>>({})
+    const [questionBusy, setQuestionBusy] = useState<Record<number, boolean>>({})
 
 
     useEffect(() => {
