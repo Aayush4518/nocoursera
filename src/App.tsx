@@ -62,10 +62,10 @@ type ActivityClassification = {
     evidence: string[]
 }
 
-type AISuggestionResponse={
+type AISuggestionResponse = {
     ok: boolean
     reason?: string
-    suggestions?: string
+    suggestion?: string
 }
 
 type AISettingsResponse = {
@@ -113,7 +113,7 @@ export default function App() {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
     const [aiSettingsBusy, setAiSettingsBusy] = useState(false)
-    const [answerSuggestions, setAnswerSuggestions] = useState<{prompt: string; suggestions:string}[]>([])
+    const [answerSuggestions, setAnswerSuggestions] = useState<{ prompt: string; suggestion: string }[]>([])
     const [answerStatus, setAnswerStatus] = useState("")
     const [answerBusy, setAnswerBusy] = useState(false)
 
@@ -351,6 +351,61 @@ export default function App() {
         )
     }
 
+    function requestQuestionSuggestion(
+        question: PageObservation["questions"][number],
+    ): Promise<AISuggestionResponse> {
+        return new Promise((resolve) => {
+            chrome.runtime.sendMessage(
+                {
+                    type: "GENERATE_AI_SUGGESTION",
+                    question: question.prompt,
+                    choices: question.choices,
+                },
+                (response?: AISuggestionResponse) => {
+                    if (chrome.runtime.lastError) {
+                        resolve({ ok: false, reason: "BACKGROUND_UNAVAILABLE" })
+                        return
+                    }
+
+                    resolve(response ?? { ok: false, reason: "UNKNOWN_ERROR" })
+                },
+            )
+        })
+    }
+
+    async function answerAllQuestions() {
+        const questions = observation?.questions ?? []
+
+        if (questions.length === 0) return
+
+        if (aiConfigured !== true) {
+            setAnswerStatus("Save a Groq key before requesting suggestions.")
+            return
+        }
+
+        setAnswerBusy(true)
+        setAnswerSuggestions([])
+        const results: { prompt: string; suggestion: string }[] = []
+
+        for (const [index, question] of questions.entries()) {
+            setAnswerStatus(`Groq cooking answer ${index + 1} of ${questions.length}...`)
+
+            const response = await requestQuestionSuggestion(question)
+
+            results.push({
+                prompt: question.prompt,
+                suggestion:
+                    response.ok && response.suggestion
+                        ? response.suggestion
+                        : `Suggestion unavailable (${response.reason ?? "UNKNOWN_ERROR"}).`
+            })
+        }
+
+        setAnswerSuggestions(results)
+        setAnswerStatus(`Finished: ${results.length} question suggestions processed.`)
+        setAnswerBusy(false)
+    }
+
     const statusTone = getStatusTone(status, Boolean(observation))
 
     return (
@@ -517,10 +572,22 @@ export default function App() {
                 <button
                     className="quiet-button answer-all-button"
                     type="button"
-                    disabled={!observation || observation.questions.length === 0}
+                    onClick={answerAllQuestions}
+                    disabled={!observation || observation.questions.length === 0 || answerBusy}
                 >
-                    Answer 'em all
+                    {answerBusy ? "Asking Groq..." : "Answer 'em all"}
                 </button>
+                {answerStatus && <p className="answer-status" role="status">{answerStatus}</p>}
+                {answerSuggestions.length > 0 && (
+                    <ol className="answer-suggestions">
+                        {answerSuggestions.map((item, index) => (
+                            <li key={`answer-${index}`}>
+                                <strong>{item.prompt}</strong>
+                                <p>{item.suggestion}</p>
+                            </li>
+                        ))}
+                    </ol>
+                )}
             </section>
 
             <details className="page-details">

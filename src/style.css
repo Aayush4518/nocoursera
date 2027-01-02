@@ -315,6 +315,28 @@ select:focus-visible,
   width: 100%;
 }
 
+.answer-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.answer-suggestions {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.answer-suggestions li + li {
+  margin-top: 10px;
+}
+
+.answer-suggestions p {
+  margin-top: 4px;
+}
+
 .automation-row {
   height: 58px;
   padding-top: 7px;
