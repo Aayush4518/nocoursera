@@ -65,7 +65,22 @@ type ActivityClassification = {
 type AISuggestionResponse = {
     ok: boolean
     reason?: string
-    suggestion?: string
+    suggestion?: AIQuestionResult
+    retryAfterSeconds?: number
+    apiMessage?: string
+}
+
+type AIQuestionResult = {
+    type: "single_choice" | "multi_choice" | "descriptive" | "unknown"
+    selectedOptions: { label: string; text: string }[]
+    answer: string
+    explanation: string
+}
+
+type AnswerSuggestion = {
+    prompt: string
+    result?: AIQuestionResult
+    error?: string
 }
 
 type AISettingsResponse = {
@@ -113,7 +128,7 @@ export default function App() {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [aiSettingsStatus, setAiSettingsStatus] = useState("Checking AI settings...")
     const [aiSettingsBusy, setAiSettingsBusy] = useState(false)
-    const [answerSuggestions, setAnswerSuggestions] = useState<{ prompt: string; suggestion: string }[]>([])
+    const [answerSuggestions, setAnswerSuggestions] = useState<AnswerSuggestion[]>([])
     const [answerStatus, setAnswerStatus] = useState("")
     const [answerBusy, setAnswerBusy] = useState(false)
 
@@ -359,6 +374,7 @@ export default function App() {
                 {
                     type: "GENERATE_AI_SUGGESTION",
                     question: question.prompt,
+                    questionType: question.format,
                     choices: question.choices,
                 },
                 (response?: AISuggestionResponse) => {
@@ -385,24 +401,46 @@ export default function App() {
 
         setAnswerBusy(true)
         setAnswerSuggestions([])
-        const results: { prompt: string; suggestion: string }[] = []
+        const results: AnswerSuggestion[] = []
+        let stopMessage = ""
 
         for (const [index, question] of questions.entries()) {
+            if (index > 0) {
+                setAnswerStatus(`Giving Groq a moment before question ${index + 1}...`)
+                await new Promise((resolve) => window.setTimeout(resolve, 2000))
+            }
             setAnswerStatus(`Groq cooking answer ${index + 1} of ${questions.length}...`)
 
             const response = await requestQuestionSuggestion(question)
 
-            results.push({
-                prompt: question.prompt,
-                suggestion:
-                    response.ok && response.suggestion
-                        ? response.suggestion
-                        : `Suggestion unavailable (${response.reason ?? "UNKNOWN_ERROR"}).`
-            })
+            if (!response.ok && response.reason === "RATE_LIMITED") {
+                stopMessage = response.retryAfterSeconds
+                    ? `Groq rate limit reached. Try again in about ${response.retryAfterSeconds} seconds.`
+                    : "Groq rate limit reached. Wait a bit, then try again."
+                break
+            }
+
+            if (!response.ok && response.reason?.startsWith("GROQ_HTTP_400")) {
+                stopMessage = response.apiMessage
+                    ? `Groq rejected the request: ${response.apiMessage}`
+                    : "Groq rejected the request (400)."
+                break
+            }
+
+            results.push(
+                response.ok && response.suggestion
+                    ? { prompt: question.prompt, result: response.suggestion }
+                    : {
+                        prompt: question.prompt,
+                        error: `Suggestion unavailable (${response.reason ?? "UNKNOWN_ERROR"})${response.apiMessage ? `: ${response.apiMessage}` : ""}.`,
+                    },
+            )
         }
 
         setAnswerSuggestions(results)
-        setAnswerStatus(`Finished: ${results.length} question suggestions processed.`)
+        setAnswerStatus(
+            stopMessage || `Finished: ${results.length} question suggestions processed.`,
+        )
         setAnswerBusy(false)
     }
 
@@ -583,7 +621,27 @@ export default function App() {
                         {answerSuggestions.map((item, index) => (
                             <li key={`answer-${index}`}>
                                 <strong>{item.prompt}</strong>
-                                <p>{item.suggestion}</p>
+                                {item.result ? (
+                                    <>
+                                        <p>Format: {item.result.type.replace("_", " ")}</p>
+                                        {item.result.selectedOptions.length > 0 && (
+                                            <p>
+                                                <strong>Selected options:</strong>{" "}
+                                                {item.result.selectedOptions
+                                                    .map((option) => option.label)
+                                                    .join("; ")}
+                                            </p>
+                                        )}
+                                        {item.result.answer && (
+                                            <p><strong>Answer:</strong> {item.result.answer}</p>
+                                        )}
+                                        {item.result.explanation && (
+                                            <p><strong>Why:</strong> {item.result.explanation}</p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p>{item.error}</p>
+                                )}
                             </li>
                         ))}
                     </ol>
